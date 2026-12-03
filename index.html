@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fasten Chemicals — Operations &amp; Accounting Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: { sidebar: '#1e2433', hover: '#283044', blue: '#408dfb', blueDark: '#2b76e5', bg: '#f4f6f9', border: '#e2e8f0' }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .sb-scroll::-webkit-scrollbar-thumb { background: #334155; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-in { animation: slideIn 0.22s ease-out forwards; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: fixed; left: 0; top: 0; width: 100%; background: #fff; padding: 16px; border: 0 !important; box-shadow: none !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+  <!-- TOASTS -->
+  <div id="toast-box" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- MODAL -->
+  <div id="modal-bg" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
+    <div id="modal-card" class="bg-white rounded-lg border border-[#e2e8f0] shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#e2e8f0] flex items-center justify-between bg-slate-50 shrink-0 no-print">
+        <h3 id="modal-title" class="text-sm font-semibold text-slate-800">Dialog</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="modal-body" class="p-5 text-xs text-slate-700 overflow-y-auto flex-1"></div>
+      <div id="modal-foot" class="px-5 py-3 bg-slate-50 border-t border-[#e2e8f0] flex justify-end gap-2 shrink-0 no-print"></div>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-view" class="min-h-screen bg-[#f4f6f9] hidden flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-lg border border-[#e2e8f0] shadow-sm overflow-hidden">
+      <div class="bg-[#1e2433] px-6 py-6 text-white flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#408dfb] flex items-center justify-center shrink-0">
+          <i data-lucide="layers" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight leading-tight">Fasten Chemicals</h1>
+          <p class="text-xs text-slate-300">Operations &amp; In-House GST Accounting Suite</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <h2 class="text-base font-semibold text-slate-800 mb-1">Management Sign In</h2>
+        <p class="text-xs text-slate-500 mb-4">Only the 8 management roles have logins. Salespeople, State Heads, plant workers, transporters, and suppliers have no login.</p>
+        <div class="mb-4">
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Select Role</label>
+          <select id="login-role" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#408dfb]"></select>
+        </div>
+        <button onclick="doLogin()" class="w-full py-2.5 px-4 bg-[#408dfb] hover:bg-[#2b76e5] text-white text-sm font-medium rounded-md transition flex items-center justify-center gap-2">
+          <span>Sign In to Workspace</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span>100% Custom Local • Zero Zoho</span>
+          <button onclick="confirmReset()" class="text-[#408dfb] hover:underline">Reset Demo Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="min-h-screen flex">
+    <div id="sb-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-[245px] bg-[#1e2433] text-slate-300 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 no-print">
+      <div class="h-14 px-4 flex items-center justify-between border-b border-slate-700/60 shrink-0">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="nav('dash')">
+          <div class="w-8 h-8 rounded-md bg-[#408dfb] flex items-center justify-center">
+            <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-white leading-none">Fasten Ops</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Ops + GST Accounting</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <nav id="sb-nav" class="flex-1 overflow-y-auto sb-scroll py-3 px-2.5 space-y-4"></nav>
+      <div class="p-3 border-t border-slate-700/60 text-[11px] text-slate-400 flex items-center justify-between shrink-0">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Local Auto-Save</span>
+        <span class="text-slate-500">FY 26-27</span>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-[245px]">
+      <!-- TOP BAR -->
+      <header class="sticky top-0 z-20 h-14 bg-white border-b border-[#e2e8f0] px-4 flex items-center justify-between gap-3 shrink-0 no-print">
+        <div class="flex items-center gap-2.5 flex-1 max-w-md">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-1.5 rounded-md text-slate-600 hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="g-search" type="text" placeholder="Search distributors, orders, invoices, RMs, salespeople..." oninput="doSearch(this.value)" onfocus="doSearch(this.value)"
+              class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#408dfb]/30 focus:border-[#408dfb]" />
+            <div id="search-dd" class="hidden absolute left-0 right-0 mt-1 bg-white border border-[#e2e8f0] rounded-lg shadow-lg max-h-72 overflow-y-auto z-50"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Quick Create -->
+          <div class="relative">
+            <button onclick="toggleDD('qc-dd')" title="Quick Create" class="w-8 h-8 rounded-md bg-[#408dfb] hover:bg-[#2b76e5] text-white flex items-center justify-center shadow-xs">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+            <div id="qc-dd" class="hidden absolute right-0 mt-1.5 w-52 bg-white border border-[#e2e8f0] rounded-lg shadow-lg py-1.5 z-50"></div>
+          </div>
+
+          <!-- Role Switcher -->
+          <div class="relative">
+            <button onclick="toggleDD('role-dd')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700">
+              <span id="role-av" class="w-5 h-5 rounded-full bg-blue-100 text-[#408dfb] font-bold flex items-center justify-center text-[10px]">A</span>
+              <span id="role-lbl" class="hidden sm:inline">Admin</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+            <div id="role-dd" class="hidden absolute right-0 mt-1.5 w-52 bg-white border border-[#e2e8f0] rounded-lg shadow-lg py-1.5 z-50"></div>
+          </div>
+
+          <!-- Notifications -->
+          <button onclick="nav('notify')" title="Notifications" class="relative p-2 rounded-md text-slate-600 hover:bg-slate-100">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="hdr-nbadge" class="hidden absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <!-- Backup / Restore -->
+          <button onclick="exportJSON()" title="Backup JSON" class="hidden md:flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hidden xl:inline">Backup</span>
+          </button>
+          <label title="Restore JSON" class="hidden md:flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden xl:inline">Restore</span>
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+
+          <!-- Reset Demo -->
+          <button onclick="confirmReset()" title="Reset Demo Data" class="hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span class="hidden xl:inline">Reset</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN CANVAS -->
+      <main id="canvas" class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto"></main>
+    </div>
+  </div>
+
+<script>
+/* ============================================================================
+   1. CONFIG, ROLES & RBAC
+   ============================================================================ */
+const DB_KEY = 'fasten_ops_custom_acct_v4';
+const COMPANY = {
+  name: 'Fasten Chemicals Pvt. Ltd.',
+  gstin: '09AAACF1234A1Z5',
+  state: 'Uttar Pradesh',
+  address: 'Plot 42, Industrial Area, Lucknow, Uttar Pradesh - 226008',
+  phone: '+91 522 400 8899'
+};
+
+const ROLES = [
+  ['admin', 'Admin'],
+  ['hr',    'HR'],
+  ['data',  'Data Operator'],
+  ['crm',   'CRM Handler'],
+  ['prod',  'Production Manager'],
+  ['logi',  'Logistics Operator'],
+  ['purch', 'Purchase Manager'],
+  ['acct',  'Accountant']
+];
+
+const SCREENS = {
+  dash:         { label: 'Executive Dashboard',     icon: 'layout-dashboard', sec: 'OVERVIEW' },
+  integrations: { label: 'Dept Integrations',       icon: 'git-merge',        sec: 'OVERVIEW' },
+  acc_dash:     { label: 'Accounting Overview',     icon: 'pie-chart',        sec: 'ACCOUNTING (IN-HOUSE)' },
+  billing:      { label: 'GST Invoicing & Gate',    icon: 'receipt',          sec: 'ACCOUNTING (IN-HOUSE)' },
+  acc_pay:      { label: 'Payments & Expenses',     icon: 'wallet',           sec: 'ACCOUNTING (IN-HOUSE)' },
+  cheques:      { label: 'Cheques & Bank Book',     icon: 'landmark',         sec: 'ACCOUNTING (IN-HOUSE)' },
+  acc_coa:      { label: 'COA & General Journal',   icon: 'book-open',        sec: 'ACCOUNTING (IN-HOUSE)' },
+  acc_ledger:   { label: 'Party Ledgers',           icon: 'file-spreadsheet', sec: 'ACCOUNTING (IN-HOUSE)' },
+  acc_reports:  { label: 'Financial & GST Reports', icon: 'bar-chart-3',      sec: 'ACCOUNTING (IN-HOUSE)' },
+  hr:           { label: 'Sales Team & Meters',     icon: 'users',            sec: 'SALES & CRM' },
+  territory:    { label: 'Territory',               icon: 'map-pin',          sec: 'SALES & CRM' },
+  visits:       { label: 'Visit Reports',           icon: 'clipboard-list',   sec: 'SALES & CRM' },
+  distributors: { label: 'Distributors & Clients',  icon: 'building-2',       sec: 'SALES & CRM' },
+  products:     { label: 'Product Master',          icon: 'tag',              sec: 'SALES & CRM' },
+  orders:       { label: 'Orders & Dispatch',       icon: 'shopping-cart',    sec: 'OPERATIONS & PLANT' },
+  logistics:    { label: 'Logistics & Transport',   icon: 'truck',            sec: 'OPERATIONS & PLANT' },
+  jwshort:      { label: 'Job-Work Shortages',      icon: 'alert-octagon',    sec: 'OPERATIONS & PLANT' },
+  inventory:    { label: 'Inventory & Plants',      icon: 'boxes',            sec: 'PROCUREMENT & STOCK' },
+  purchase:     { label: 'Suppliers & Purchase',    icon: 'package-plus',     sec: 'PROCUREMENT & STOCK' },
+  capacity:     { label: 'Capacity Calculator',     icon: 'calculator',       sec: 'PROCUREMENT & STOCK' },
+  formulas:     { label: 'Formulations',            icon: 'flask-conical',    sec: 'ADMINISTRATION' },
+  approvals:    { label: 'Approvals',               icon: 'shield-check',     sec: 'ADMINISTRATION' },
+  users:        { label: 'User Management',         icon: 'user-cog',         sec: 'ADMINISTRATION' },
+  notify:       { label: 'Notifications',           icon: 'bell',             sec: 'ADMINISTRATION' }
+};
+
+const ACCESS = {
+  hr:    ['dash', 'integrations', 'hr', 'notify'],
+  data:  ['dash', 'integrations', 'territory', 'distributors', 'cheques', 'products', 'notify'],
+  crm:   ['dash', 'integrations', 'visits', 'orders', 'jwshort', 'notify'],
+  prod:  ['dash', 'integrations', 'orders', 'inventory', 'capacity', 'purchase', 'notify'],
+  logi:  ['dash', 'integrations', 'logistics', 'orders', 'notify'],
+  purch: ['dash', 'integrations', 'inventory', 'purchase', 'capacity', 'notify'],
+  acct:  ['dash', 'integrations', 'acc_dash', 'billing', 'acc_pay', 'cheques', 'acc_coa', 'acc_ledger', 'acc_reports', 'notify']
+};
+
+const APP_LABEL = {
+  nodocs: 'Bill without documents',
+  bounce: 'Bill after bounced cheque',
+  credit: 'Credit note',
+  meter:  'Change saved meter reading'
+};
+
+const COA_DEF = [
+  { code: '1010', name: 'Cash in Hand',             type: 'Asset' },
+  { code: '1020', name: 'HDFC Bank Account',        type: 'Asset' },
+  { code: '1100', name: 'Accounts Receivable',      type: 'Asset' },
+  { code: '1200', name: 'Raw Material Inventory',   type: 'Asset' },
+  { code: '1300', name: 'Input GST Credit',         type: 'Asset' },
+  { code: '2010', name: 'Accounts Payable',         type: 'Liability' },
+  { code: '2020', name: 'Customer Advances',        type: 'Liability' },
+  { code: '2030', name: 'Staff Travel Payable',     type: 'Liability' },
+  { code: '2110', name: 'Output CGST Payable',      type: 'Liability' },
+  { code: '2120', name: 'Output SGST Payable',      type: 'Liability' },
+  { code: '2130', name: 'Output IGST Payable',      type: 'Liability' },
+  { code: '3000', name: 'Owner Equity / Capital',   type: 'Equity' },
+  { code: '4000', name: 'Sales Revenue',            type: 'Income' },
+  { code: '4100', name: 'Sales Returns (CN)',       type: 'Income' },
+  { code: '5000', name: 'Raw Material Purchases',   type: 'Expense' },
+  { code: '5050', name: 'Field Visit & Sample Exp', type: 'Expense' },
+  { code: '5100', name: 'Freight & Logistics Exp',  type: 'Expense' },
+  { code: '5200', name: 'Travel Allowance Expense', type: 'Expense' },
+  { code: '5300', name: 'Operating Expenses',       type: 'Expense' }
+];
+
+const screensFor = r => r === 'admin' ? Object.keys(SCREENS) : (ACCESS[r] || ['dash']);
+
+/* ============================================================================
+   2. SEED DATA
+   ============================================================================ */
+function seedDB() {
+  const now = Date.now();
+  return {
+    role: 'admin',
+    users: [
+      { id: 'U01', name: 'Rajesh Singhal', role: 'admin', email: 'admin@fastenchemicals.in', active: true },
+      { id: 'U02', name: 'Priya Sharma',   role: 'hr',    email: 'hr@fastenchemicals.in',    active: true },
+      { id: 'U03', name: 'Deepak Mishra',  role: 'data',  email: 'data@fastenchemicals.in',  active: true },
+      { id: 'U04', name: 'Neha Joshi',     role: 'crm',   email: 'crm@fastenchemicals.in',   active: true },
+      { id: 'U05', name: 'Vikram Rathore', role: 'prod',  email: 'prod@fastenchemicals.in',  active: true },
+      { id: 'U06', name: 'Suresh Tiwari',  role: 'logi',  email: 'logi@fastenchemicals.in',  active: true },
+      { id: 'U07', name: 'Anil Agarwal',   role: 'purch', email: 'purch@fastenchemicals.in', active: true },
+      { id: 'U08', name: 'CA Manoj Jain',  role: 'acct',  email: 'acct@fastenchemicals.in',  active: true }
+    ],
+    states: {
+      'Uttar Pradesh':  ['Lucknow', 'Kanpur', 'Agra', 'Varanasi'],
+      'Madhya Pradesh': ['Indore', 'Bhopal', 'Gwalior'],
+      'Rajasthan':      ['Jaipur', 'Kota']
+    },
+    heads: ['Sunil Gupta', 'Meera Tiwari'],
+    emps: [
+      { id: 'E101', name: 'Rahul Verma',   phone: '9810000101', area: 'UP Central', target: 500, unit: 'bags', senior: 'Sunil Gupta',  allow: 'km',    rate: 8, fixed: 0,    travelPosted: false, docs: ['Aadhaar','PAN','DL'] },
+      { id: 'E102', name: 'Amit Yadav',    phone: '9810000102', area: 'UP West',    target: 400, unit: 'bags', senior: 'Sunil Gupta',  allow: 'fixed', rate: 0, fixed: 1500, travelPosted: false, docs: ['Aadhaar','PAN'] },
+      { id: 'E103', name: 'Karan Chauhan', phone: '9810000103', area: 'MP & Raj',   target: 450, unit: 'bags', senior: 'Meera Tiwari', allow: 'km',    rate: 9, fixed: 0,    travelPosted: false, docs: ['Aadhaar','PAN','DL'] }
+    ],
+    assign: { 'Lucknow': ['E101'], 'Kanpur': ['E101'], 'Agra': ['E102'], 'Indore': ['E103'], 'Jaipur': ['E103'] },
+    meters: [
+      { emp: 'E101', date: '2026-11-30', morn: 10200, night: 10275 },
+      { emp: 'E102', date: '2026-11-30', morn: 5400,  night: 5462 },
+      { emp: 'E103', date: '2026-12-01', morn: 8110,  night: 8205 }
+    ],
+    inhouseAtt: [
+      { worker: 'Ramesh Kumar (Plant A)', date: '2026-12-02', inTime: '08:02 AM', outTime: '05:15 PM', status: 'Present' },
+      { worker: 'Sohan Lal (Plant A)',    date: '2026-12-02', inTime: '08:05 AM', outTime: '05:10 PM', status: 'Present' },
+      { worker: 'Mukesh Pal (Plant B)',   date: '2026-12-02', inTime: '08:11 AM', outTime: '05:08 PM', status: 'Present' }
+    ],
+    visits: [
+      { date: '2026-12-01', emp: 'E101', party: 'Shree Agro Traders', district: 'Lucknow', resp: 'Interested in 50 bags Fasten Alkali Plus', sample: 'Yes', exp: 350, backup: 'Gupta Agro Distributors', jvId: '', converted: true },
+      { date: '2026-12-01', emp: 'E103', party: 'Malwa Chem House',   district: 'Indore',  resp: 'Requested credit terms & sample',          sample: 'Yes', exp: 420, backup: 'Indore Chemical Mart',    jvId: '', converted: false }
+    ],
+    products: [
+      { name: 'Fasten Alkali Plus',     category: 'Industrial Alkali', type: 'Own-Brand', hsn: '28151110', rate: 1400, gst: 18, weight: 25 },
+      { name: 'Fasten Silicate Pro',    category: 'Silicate Blend',    type: 'Own-Brand', hsn: '28391900', rate: 1200, gst: 18, weight: 25 },
+      { name: 'Mahalaxmi Custom Blend', category: 'Job-Work Blend',    type: 'Job-Work',  hsn: '38249900', rate: 650,  gst: 18, weight: 25 }
+    ],
+    dist: [
+      { serial: 'FC-DIST-0001', type: 'Distributor',     name: 'Shree Agro Traders',     gst: '09ABCDE1234F1Z5', address: 'Aminabad, Lucknow',  phone: '9811100001', state: 'Uttar Pradesh',  district: 'Lucknow', emp: 'E101', docs: ['GST','PAN','KYC','T&C'], docsComplete: true,  credit: 15, active: true, civil: 'Good',          chq: { type: 'Shagun', no: 'CHQ-445001', amt: 2100, status: 'Cleared' },  blocked: false, advance: 2100, billOverride: false },
+      { serial: 'FC-DIST-0002', type: 'Distributor',     name: 'Ganga Krishi Store',     gst: '',                address: 'Mall Road, Kanpur',  phone: '9811100002', state: 'Uttar Pradesh',  district: 'Kanpur',  emp: 'E101', docs: ['KYC'],                   docsComplete: false, credit: 0,  active: true, civil: 'Good',          chq: { type: 'Blank',  no: 'CHQ-445077', amt: 0,    status: 'Received' }, blocked: false, advance: 0,    billOverride: false },
+      { serial: 'FC-DIST-0003', type: 'Distributor',     name: 'Taj Chemicals Agency',   gst: '09FGHIJ5678K1Z2', address: 'Sanjay Place, Agra', phone: '9811100003', state: 'Uttar Pradesh',  district: 'Agra',    emp: 'E102', docs: ['GST','PAN','KYC','T&C'], docsComplete: true,  credit: 30, active: true, civil: 'Low (Bounced)', chq: { type: 'Shagun', no: 'CHQ-445102', amt: 5100, status: 'Bounced' },  blocked: true,  advance: 0,    billOverride: false },
+      { serial: 'FC-JW-0001',   type: 'Job-Work Client', name: 'Mahalaxmi Blending Co.', gst: '23LMNOP9012Q1Z8', address: 'Pithampur, Indore',  phone: '9826000044', state: 'Madhya Pradesh', district: 'Indore',  emp: 'E103', docs: ['GST','PAN','KYC','T&C'], docsComplete: true,  credit: 15, active: true, civil: 'Good',          chq: null,                                                               blocked: false, advance: 0,    billOverride: false }
+    ],
+    approvals: [
+      { id: 1, type: 'nodocs', serial: 'FC-DIST-0002', party: 'Ganga Krishi Store',   by: 'Accountant', reason: 'Urgent dispatch requested by State Head', status: 'Pending' },
+      { id: 2, type: 'bounce', serial: 'FC-DIST-0003', party: 'Taj Chemicals Agency', by: 'Accountant', reason: 'Shagun cheque CHQ-445102 bounced',       status: 'Pending' }
+    ],
+    bills: [
+      {
+        no: 'FC/26-27/0001', date: '2026-12-01', serial: 'FC-DIST-0001', name: 'Shree Agro Traders', state: 'Uttar Pradesh', gstin: '09ABCDE1234F1Z5', emp: 'E101',
+        items: [{ product: 'Fasten Alkali Plus', hsn: '28151110', qty: 40, rate: 1400, gst: 18, taxable: 56000, tax: 10080 }],
+        taxable: 56000, cgst: 5040, sgst: 5040, igst: 0, total: 66080, paidAmt: 66080, status: 'Paid', cn: false
+      }
+    ],
+    journals: [
+      { id: 'JV-0001', date: '2026-11-01', ref: 'OPENING', desc: 'Opening Capital, Bank, Cash & RM Inventory', partySerial: '',
+        lines: [
+          { acc: '1010', dr: 75000,  cr: 0 },
+          { acc: '1020', dr: 650000, cr: 0 },
+          { acc: '1200', dr: 275000, cr: 0 },
+          { acc: '3000', dr: 0,      cr: 1000000 }
+        ]
+      },
+      { id: 'JV-0002', date: '2026-11-25', ref: 'PUR-001', desc: 'RM Purchase from Sai Chemicals (18% Input GST)', partySerial: 'SUP1',
+        lines: [
+          { acc: '5000', dr: 42000, cr: 0 },
+          { acc: '1300', dr: 7560,  cr: 0 },
+          { acc: '2010', dr: 0,     cr: 49560 }
+        ]
+      },
+      { id: 'JV-0003', date: '2026-11-28', ref: 'CHQ-445001', desc: 'Shagun Cheque Cleared — Shree Agro Traders', partySerial: 'FC-DIST-0001',
+        lines: [
+          { acc: '1020', dr: 2100, cr: 0 },
+          { acc: '2020', dr: 0,    cr: 2100 }
+        ]
+      },
+      { id: 'JV-0004', date: '2026-12-01', ref: 'FC/26-27/0001', desc: 'GST Sales Invoice FC/26-27/0001 — Shree Agro Traders', partySerial: 'FC-DIST-0001',
+        lines: [
+          { acc: '1100', dr: 66080, cr: 0 },
+          { acc: '4000', dr: 0,     cr: 56000 },
+          { acc: '2110', dr: 0,     cr: 5040 },
+          { acc: '2120', dr: 0,     cr: 5040 }
+        ]
+      },
+      { id: 'JV-0005', date: '2026-12-02', ref: 'RCPT-001', desc: 'Bank Payment Received — FC/26-27/0001 (Shree Agro Traders)', partySerial: 'FC-DIST-0001',
+        lines: [
+          { acc: '1020', dr: 66080, cr: 0 },
+          { acc: '1100', dr: 0,     cr: 66080 }
+        ]
+      },
+      { id: 'JV-0006', date: '2026-12-02', ref: 'EXP-001', desc: 'Plant Electricity & Freight Expense (HDFC Bank)', partySerial: '',
+        lines: [
+          { acc: '5100', dr: 3200,  cr: 0 },
+          { acc: '5300', dr: 12500, cr: 0 },
+          { acc: '1020', dr: 0,     cr: 15700 }
+        ]
+      }
+    ],
+    rms: [
+      { id: 'RM1', name: 'Caustic Soda',     category: 'Alkali',    plant: 'Plant A', stock: 1200, unit: 'kg',  min: 400, minOrder: 1000, supplier: 'Sai Chemicals',  rate: 42 },
+      { id: 'RM2', name: 'Sodium Silicate',  category: 'Silicate',  plant: 'Plant A', stock: 900,  unit: 'kg',  min: 300, minOrder: 800,  supplier: 'Om Industries',  rate: 35 },
+      { id: 'RM3', name: 'Packing Bag 25kg', category: 'Packaging', plant: 'Plant B', stock: 120,  unit: 'pcs', min: 200, minOrder: 500,  supplier: 'Bharat Packers', rate: 18 }
+    ],
+    suppliers: [
+      { id: 'SUP1', rm: 'RM1', name: 'Sai Chemicals',  location: 'Lucknow, UP', rate: 42, creditDays: 15, history: ['40 -> 42 (Nov 2026)'] },
+      { id: 'SUP2', rm: 'RM2', name: 'Om Industries',  location: 'Kanpur, UP',  rate: 35, creditDays: 30, history: ['35 (Oct 2026)'] },
+      { id: 'SUP3', rm: 'RM3', name: 'Bharat Packers', location: 'Agra, UP',    rate: 18, creditDays: 7,  history: ['17 -> 18 (Nov 2026)'] }
+    ],
+    formulas: {
+      'Fasten Alkali Plus':     [ { rm: 'RM1', qty: 10, src: 'Company' }, { rm: 'RM2', qty: 5, src: 'Company' }, { rm: 'RM3', qty: 1, src: 'Company' } ],
+      'Fasten Silicate Pro':    [ { rm: 'RM2', qty: 8,  src: 'Company' }, { rm: 'RM3', qty: 1, src: 'Company' } ],
+      'Mahalaxmi Custom Blend': [ { rm: 'RM1', qty: 10, src: 'Client' },  { rm: 'RM2', qty: 4, src: 'Company' }, { rm: 'RM3', qty: 1, src: 'Client' } ]
+    },
+    fgInHouse: { 'Fasten Alkali Plus': 65, 'Fasten Silicate Pro': 30, 'Mahalaxmi Custom Blend': 15 },
+    fgAcct:    { 'Fasten Alkali Plus': 65, 'Fasten Silicate Pro': 30, 'Mahalaxmi Custom Blend': 15 },
+    incoming: [
+      { id: 'INC-1', rm: 'RM1', qty: 1000, arrival: '2026-12-06', supplier: 'Sai Chemicals', status: 'In Transit' }
+    ],
+    rmReq: [],
+    plan: {},
+    jobStock: [
+      { id: 'JS1', clientSerial: 'FC-JW-0001', client: 'Mahalaxmi Blending Co.', rm: 'RM1', item: 'Caustic Soda (Client)',     stock: 180, unit: 'kg',  min: 100 },
+      { id: 'JS2', clientSerial: 'FC-JW-0001', client: 'Mahalaxmi Blending Co.', rm: 'RM3', item: 'Packing Bag 25kg (Client)', stock: 18,  unit: 'pcs', min: 25 }
+    ],
+    jwShortages: [
+      { id: 'JWS-1', date: '2026-12-02', client: 'Mahalaxmi Blending Co.', item: 'Packing Bag 25kg (Client)', shortQty: 7, status: 'Open' }
+    ],
+    orders: [
+      { id: 'ORD-1001', arrived: now - 26*3600000, enteredAt: now - 25*3600000,  serial: 'FC-DIST-0001', emp: 'E101', party: 'Shree Agro Traders',     district: 'Lucknow', product: 'Fasten Alkali Plus',     bags: 40, sendBy: '2026-12-01', stage: 'dispatched', billed: true,  sched: '2026-12-01T14:00', truckAt: now - 21*3600000, truck: { tr: 'Verma Transport', ph: '9800000011', tons: 1.0, rate: 3200, date: '2026-12-01', reason: '', agreed: 'Yes' }, dispatched: now - 2*3600000 },
+      { id: 'ORD-1002', arrived: now - 4*3600000,  enteredAt: now - 3.5*3600000, serial: 'FC-DIST-0003', emp: 'E102', party: 'Taj Chemicals Agency',   district: 'Agra',    product: 'Fasten Silicate Pro',    bags: 20, sendBy: '2026-12-04', stage: 'entered',    billed: false, sched: '',                 truckAt: null,               truck: null, dispatched: null },
+      { id: 'ORD-1003', arrived: now - 2*3600000,  enteredAt: now - 1.5*3600000, serial: 'FC-JW-0001',   emp: 'E103', party: 'Mahalaxmi Blending Co.', district: 'Indore',  product: 'Mahalaxmi Custom Blend', bags: 25, sendBy: '2026-12-05', stage: 'entered',    billed: false, sched: '',                 truckAt: null,               truck: null, dispatched: null }
+    ],
+    truckHist: [
+      { loc: 'Lucknow', orderId: 'ORD-0998', party: 'Shree Agro Traders', tr: 'Sharma Carriers', ph: '9800000012', tons: 1.0, rate: 3000, date: '2026-10-12', reason: '', agreed: 'Yes', confirmHrs: 3.5 },
+      { loc: 'Lucknow', orderId: 'ORD-1001', party: 'Shree Agro Traders', tr: 'Verma Transport', ph: '9800000011', tons: 1.0, rate: 3200, date: '2026-12-01', reason: 'Diesel surcharge', agreed: 'Yes', confirmHrs: 4.0 }
+    ],
+    companyTrucks: [
+      { id: 'CT-01', date: '2026-11-28', material: 'Caustic Soda Inbound',  route: 'Kanpur -> Plant A', vehicle: 'UP32-FT-8821 (In-House)', rate: 4500, paid: true,  paidDate: '2026-11-29', jvId: '' },
+      { id: 'CT-02', date: '2026-12-01', material: 'Packing Bags Transfer', route: 'Agra -> Plant B',   vehicle: 'UP78-AB-4410 (In-House)', rate: 2800, paid: false, paidDate: '',           jvId: '' }
+    ],
+    log: [
+      { t: '02 Dec, 10:00 am', m: 'Fasten Ops & In-House GST Accounting Suite initialized.' },
+      { t: '02 Dec, 09:40 am', m: 'Invoice FC/26-27/0001 paid via HDFC Bank (₹66,080).' }
+    ],
+    notes: [
+      { id: 1, t: '02 Dec, 09:45 am', to: 'Admin',                     ch: 'In-App + WhatsApp', read: false, m: '2 pending exception approvals require review.' },
+      { id: 2, t: '02 Dec, 09:30 am', to: 'Purchase Manager',          ch: 'In-App + WhatsApp', read: false, m: 'Below minimum: Packing Bag 25kg at 120 pcs (min 200). PO mail ready.' },
+      { id: 3, t: '02 Dec, 09:15 am', to: 'CRM Handler',               ch: 'In-App + WhatsApp', read: false, m: 'Job-work client Mahalaxmi Blending Co. short on Packing Bag 25kg by 7 pcs.' },
+      { id: 4, t: '01 Dec, 06:10 pm', to: 'Rahul Verma & Sunil Gupta', ch: 'WhatsApp Only',     read: true,  m: 'GST Bill FC/26-27/0001 for Shree Agro Traders (₹66,080) sent on WhatsApp.' }
+    ]
+  };
+}
+
+let db = loadDB();
+let cur = 'dash';
+let charts = [];
+let invDraft = [];
+let partyTab = 'All';
+let logiTab = 'customer';
+let notifyFilter = 'All';
+let accRepTab = 'tb';
+let selLedgerParty = 'FC-DIST-0001';
+let prefillDist = null;
+let prefillOrderId = null;
+
+function loadDB() {
+  try {
+    const s = localStorage.getItem(DB_KEY);
+    if (s) return JSON.parse(s);
+  } catch (e) {}
+  return seedDB();
+}
+function saveDB() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+}
+
+/* ============================================================================
+   3. HELPERS & DOUBLE-ENTRY ACCOUNTING ENGINE
+   ============================================================================ */
+const $ = s => document.querySelector(s);
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const v = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const nowText = () => new Date().toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+const fmtDT = t => t ? new Date(t).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '-';
+const hrsBetween = (a, b) => (a && b) ? ((b - a) / 3600000).toFixed(1) : '-';
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const isRole = (...ids) => db.role === 'admin' || ids.includes(db.role);
+const roleName = id => (ROLES.find(r => r[0] === id) || ['', '-'])[1];
+const empName = id => (db.emps.find(e => e.id === id) || { name: id }).name;
+const seniorOf = id => (db.emps.find(e => e.id === id) || { senior: '-' }).senior;
+const rmById = id => db.rms.find(r => r.id === id);
+const rmName = id => (rmById(id) || { name: id }).name;
+const prodByName = name => db.products.find(p => p.name === name) || { name, hsn: '28151110', rate: 1000, gst: 18 };
+const allDistricts = () => Object.values(db.states).flat();
+const districtOpts = () => allDistricts().map(d => `<option value="${E(d)}">${E(d)}</option>`).join('');
+const empOpts = () => db.emps.map(e => `<option value="${E(e.id)}">${E(e.name)} (${E(e.id)})</option>`).join('');
+const productOpts = () => db.products.map(p => `<option value="${E(p.name)}">${E(p.name)}</option>`).join('');
+const lastTrip = loc => [...db.truckHist].reverse().find(t => t.loc === loc);
+const coverage = () => { const all = allDistricts(); return { t: all.length, c: all.filter(d => (db.assign[d] || []).length > 0).length }; };
+const blockedFlag = d => (!d.docsComplete && !d.billOverride) || d.blocked;
+
+function badge(text, kind) {
+  const m = {
+    ok:   'bg-emerald-50 text-emerald-700 border-emerald-200',
+    warn: 'bg-amber-50 text-amber-700 border-amber-200',
+    bad:  'bg-rose-50 text-rose-700 border-rose-200',
+    info: 'bg-blue-50 text-blue-700 border-blue-200',
+    gray: 'bg-slate-100 text-slate-600 border-slate-200'
+  };
+  return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${m[kind] || m.gray}">${E(text)}</span>`;
+}
+
+function partyStatus(d) {
+  if (!d.active) return ['Deactivated', 'gray'];
+  if (!d.docsComplete && !d.billOverride) return ['Blocked: Missing Docs', 'bad'];
+  if (d.blocked) return ['Blocked: Bounced Cheque', 'bad'];
+  if (d.credit === 0) return ['Advance Only (0d)', 'warn'];
+  return [`Billing Allowed (${d.credit}d)`, 'ok'];
+}
+
+function billingGate(d, amt) {
+  if (!d.active) return 'Party is deactivated.';
+  if (!d.docsComplete && !d.billOverride) return 'Documents not added by Data Operator. Only Admin can allow an exception.';
+  if (d.blocked) return 'Shagun cheque bounced. Billing blocked until Admin permits.';
+  if (d.credit === 0 && d.advance < amt) return `Advance-only party (0 credit days). Advance on record: ${inr(d.advance)}, Bill: ${inr(amt)}.`;
+  return '';
+}
+
+function addLog(m) { db.log.unshift({ t: nowText(), m }); if (db.log.length > 80) db.log.pop(); }
+function notify(to, m, ch) {
+  const id = (db.notes[0]?.id || 0) + 1;
+  db.notes.unshift({ id, t: nowText(), to, ch: ch || 'In-App + WhatsApp', read: false, m });
+}
+
+/* Double-Entry Journal Posting */
+function postJournal(date, ref, desc, lines, partySerial) {
+  const drSum = lines.reduce((s, l) => s + (+l.dr || 0), 0);
+  const crSum = lines.reduce((s, l) => s + (+l.cr || 0), 0);
+  if (Math.abs(drSum - crSum) > 0.01 || drSum <= 0) return null;
+  const id = 'JV-' + String(db.journals.length + 1).padStart(4, '0');
+  db.journals.push({ id, date: date || todayISO(), ref, desc, partySerial: partySerial || '', lines });
+  return id;
+}
+
+function getAccountBalances() {
+  const b = {};
+  COA_DEF.forEach(a => { b[a.code] = { ...a, dr: 0, cr: 0, bal: 0 }; });
+  db.journals.forEach(j => {
+    j.lines.forEach(l => {
+      if (!b[l.acc]) return;
+      b[l.acc].dr += (+l.dr || 0);
+      b[l.acc].cr += (+l.cr || 0);
+    });
+  });
+  Object.values(b).forEach(a => {
+    a.bal = (a.type === 'Asset' || a.type === 'Expense') ? (a.dr - a.cr) : (a.cr - a.dr);
+  });
+  return b;
+}
+
+function accName(code) { return (COA_DEF.find(a => a.code === code) || { name: code }).name; }
+
+/* ============================================================================
+   4. UI UTILITIES (TOAST, MODAL, CSV, BACKUP)
+   ============================================================================ */
+function toast(msg, kind = 'ok') {
+  const box = $('#toast-box');
+  const cls = kind === 'bad' ? 'bg-rose-600' : kind === 'info' ? 'bg-[#408dfb]' : 'bg-emerald-600';
+  const el = document.createElement('div');
+  el.className = `toast-in pointer-events-auto ${cls} text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium flex items-center justify-between gap-3`;
+  el.innerHTML = `<span>${E(msg)}</span><button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100">&times;</button>`;
+  box.appendChild(el);
+  setTimeout(() => { if (el.parentElement) el.remove(); }, 4200);
+}
+
+function openModal(title, bodyHTML, footHTML) {
+  $('#modal-title').textContent = title;
+  $('#modal-body').innerHTML = bodyHTML;
+  $('#modal-foot').innerHTML = footHTML || `<button onclick="closeModal()" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">Close</button>`;
+  $('#modal-bg').classList.remove('hidden');
+  $('#modal-bg').classList.add('flex');
+  lucide.createIcons();
+}
+function closeModal() {
+  $('#modal-bg').classList.add('hidden');
+  $('#modal-bg').classList.remove('flex');
+}
+
+function exportCSV(filename, headers, rows) {
+  const esc = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+  const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+  toast(`Exported ${filename}`, 'info');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `fasten_ops_backup_${todayISO()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('Database backup downloaded.', 'info');
+}
+
+function importJSON(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!parsed.dist || !parsed.journals) throw new Error('Invalid');
+      db = parsed; saveDB(); render(); toast('Backup restored successfully.');
+    } catch (e) { toast('Invalid JSON backup file.', 'bad'); }
+  };
+  r.readAsText(file);
+  ev.target.value = '';
+}
+
+function confirmReset() {
+  openModal('Reset Demo Data', '<p class="text-slate-600">This clears all local edits and restores the default Fasten Chemicals Ops &amp; Accounting dataset. Continue?</p>',
+    `<button onclick="closeModal()" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">Cancel</button>
+     <button onclick="doReset()" class="px-3 py-1.5 bg-rose-600 text-white rounded-md text-xs font-medium">Yes, Reset</button>`);
+}
+function doReset() {
+  localStorage.removeItem(DB_KEY);
+  db = seedDB(); saveDB(); closeModal(); render();
+  toast('Demo dataset restored.', 'info');
+}
+
+/* ============================================================================
+   5. NAVIGATION, SEARCH, DROPDOWNS & AUTH SHELL
+   ============================================================================ */
+function toggleSidebar(open) {
+  const sb = $('#sidebar'), ov = $('#sb-overlay');
+  if (open) { sb.classList.remove('-translate-x-full'); ov.classList.remove('hidden'); }
+  else { sb.classList.add('-translate-x-full'); ov.classList.add('hidden'); }
+}
+
+function toggleDD(id) {
+  ['qc-dd', 'role-dd', 'search-dd'].forEach(x => { if (x !== id) $('#' + x).classList.add('hidden'); });
+  $('#' + id).classList.toggle('hidden');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.relative')) {
+    ['qc-dd', 'role-dd', 'search-dd'].forEach(x => $('#' + x).classList.add('hidden'));
+  }
+});
+
+function doSearch(q) {
+  const dd = $('#search-dd');
+  q = (q || '').trim().toLowerCase();
+  if (!q) { dd.classList.add('hidden'); return; }
+  const hits = [];
+  db.dist.filter(d => (d.name + d.serial + d.district).toLowerCase().includes(q)).slice(0, 4)
+    .forEach(d => hits.push({ label: d.name, sub: `${d.serial} • ${d.district}`, go: 'distributors' }));
+  db.orders.filter(o => (o.id + o.party + o.product).toLowerCase().includes(q)).slice(0, 4)
+    .forEach(o => hits.push({ label: `${o.id} — ${o.party}`, sub: `${o.product} (${o.bags} bags)`, go: 'orders' }));
+  db.bills.filter(b => (b.no + b.name).toLowerCase().includes(q)).slice(0, 4)
+    .forEach(b => hits.push({ label: `${b.no} — ${b.name}`, sub: `${inr(b.total)} (${b.status})`, go: 'billing' }));
+  db.rms.filter(r => r.name.toLowerCase().includes(q)).slice(0, 3)
+    .forEach(r => hits.push({ label: r.name, sub: `Stock: ${r.stock} ${r.unit}`, go: 'inventory' }));
+  db.emps.filter(e => (e.name + e.id).toLowerCase().includes(q)).slice(0, 3)
+    .forEach(e => hits.push({ label: e.name, sub: `${e.id} • ${e.area}`, go: 'hr' }));
+
+  const allowed = screensFor(db.role);
+  const filtered = hits.filter(h => allowed.includes(h.go));
+  dd.innerHTML = filtered.length
+    ? filtered.map(h => `<button onclick="nav('${h.go}');$('#search-dd').classList.add('hidden');$('#g-search').value='';" class="w-full text-left px-3 py-2 hover:bg-slate-50 border-b border-slate-100 last:border-0">
+        <div class="text-xs font-medium text-slate-800">${E(h.label)}</div>
+        <div class="text-[11px] text-slate-400">${E(h.sub)}</div>
+      </button>`).join('')
+    : `<div class="px-3 py-3 text-xs text-slate-400 text-center">No matching records for your role.</div>`;
+  dd.classList.remove('hidden');
+}
+
+function nav(screen) {
+  const allowed = screensFor(db.role);
+  cur = allowed.includes(screen) ? screen : allowed[0];
+  toggleSidebar(false);
+  render();
+}
+
+function switchRole(r) {
+  db.role = r;
+  saveDB();
+  $('#role-dd').classList.add('hidden');
+  nav(cur);
+  toast(`Switched workspace to ${roleName(r)}`, 'info');
+}
+
+function signOut() {
+  $('#app-shell').classList.add('hidden');
+  $('#login-view').classList.remove('hidden');
+  $('#login-view').classList.add('flex');
+  $('#login-role').innerHTML = ROLES.map(([id, nm]) => `<option value="${id}" ${id === db.role ? 'selected' : ''}>${nm}</option>`).join('');
+  lucide.createIcons();
+}
+
+function doLogin() {
+  db.role = v('login-role') || 'admin';
+  saveDB();
+  $('#login-view').classList.add('hidden');
+  $('#login-view').classList.remove('flex');
+  $('#app-shell').classList.remove('hidden');
+  nav('dash');
+  toast(`Signed in as ${roleName(db.role)}`);
+}
+
+function buildChrome() {
+  const allowed = screensFor(db.role);
+  const pendApp = db.approvals.filter(a => a.status === 'Pending').length;
+  const unreadN = db.notes.filter(n => !n.read).length;
+
+  const grouped = {};
+  allowed.forEach(k => {
+    const s = SCREENS[k];
+    if (!grouped[s.sec]) grouped[s.sec] = [];
+    grouped[s.sec].push({ k, ...s });
+  });
+
+  $('#sb-nav').innerHTML = Object.entries(grouped).map(([sec, items]) => `
+    <div>
+      <div class="px-2.5 mb-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">${E(sec)}</div>
+      <div class="space-y-0.5">
+        ${items.map(it => {
+          const active = it.k === cur;
+          let pill = '';
+          if (it.k === 'approvals' && pendApp > 0) pill = `<span class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">${pendApp}</span>`;
+          if (it.k === 'notify' && unreadN > 0) pill = `<span class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">${unreadN}</span>`;
+          return `<button onclick="nav('${it.k}')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium transition ${active ? 'bg-[#408dfb] text-white shadow-xs' : 'text-slate-300 hover:bg-[#283044] hover:text-white'}">
+            <i data-lucide="${it.icon}" class="w-4 h-4 shrink-0"></i><span class="truncate">${E(it.label)}</span>${pill}
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  $('#role-lbl').textContent = roleName(db.role);
+  $('#role-av').textContent = roleName(db.role).charAt(0);
+  $('#role-dd').innerHTML = `<div class="px-3 py-1.5 text-[10px] font-semibold text-slate-400 uppercase">Switch Role (8 Roles)</div>` +
+    ROLES.map(([id, nm]) => `<button onclick="switchRole('${id}')" class="w-full text-left px-3 py-1.5 text-xs flex items-center justify-between hover:bg-slate-50 ${id === db.role ? 'text-[#408dfb] font-semibold bg-blue-50/60' : 'text-slate-700'}">
+      <span>${E(nm)}</span>${id === db.role ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+    </button>`).join('') +
+    `<div class="border-t border-slate-100 mt-1 pt-1"><button onclick="signOut()" class="w-full text-left px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2"><i data-lucide="log-out" class="w-3.5 h-3.5"></i>Sign Out</button></div>`;
+
+  const qcs = [
+    { label: 'New GST Invoice',      go: 'billing' },
+    { label: 'Record Payment / Exp', go: 'acc_pay' },
+    { label: 'New Order (WhatsApp)', go: 'orders' },
+    { label: 'Onboard Distributor',  go: 'distributors' },
+    { label: 'Daily Visit Report',   go: 'visits' },
+    { label: 'Add Salesperson',      go: 'hr' },
+    { label: 'Daily Production',     go: 'purchase' }
+  ].filter(q => allowed.includes(q.go));
+  $('#qc-dd').innerHTML = `<div class="px-3 py-1.5 text-[10px] font-semibold text-slate-400 uppercase">Quick Create</div>` +
+    (qcs.map(q => `<button onclick="nav('${q.go}');$('#qc-dd').classList.add('hidden')" class="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">${E(q.label)}</button>`).join('') || '<div class="px-3 py-2 text-xs text-slate-400">No shortcuts</div>');
+
+  const nb = $('#hdr-nbadge');
+  if (unreadN > 0) { nb.textContent = unreadN; nb.classList.remove('hidden'); } else { nb.classList.add('hidden'); }
+}
+
+function render() {
+  charts.forEach(c => { try { c.destroy(); } catch (e) {} });
+  charts = [];
+  buildChrome();
+  $('#canvas').innerHTML = (VIEWS[cur] || VIEWS.dash)();
+  lucide.createIcons();
+  if (cur === 'dash') initDashCharts();
+  if (cur === 'acc_dash') initAccCharts();
+}
+
+/* ============================================================================
+   6. VIEWS — EXECUTIVE DASHBOARD & DEPT INTEGRATIONS
+   ============================================================================ */
+const VIEWS = {};
+
+VIEWS.dash = () => {
+  const b = getAccountBalances();
+  const cv = coverage();
+  const openOrders = db.orders.filter(o => o.stage !== 'dispatched').length;
+  const lowRM = db.rms.filter(r => r.stock < r.min).length;
+  const pendApp = db.approvals.filter(a => a.status === 'Pending').length;
+  const blockedCount = db.dist.filter(blockedFlag).length;
+  const cashBank = b['1010'].bal + b['1020'].bal;
+  const netRev = b['4000'].bal - b['4100'].bal;
+
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div>
+        <h1 class="text-lg font-bold text-slate-800">Executive Dashboard — ${E(roleName(db.role))}</h1>
+        <p class="text-xs text-slate-500">Live Operations, Inventory, Territory &amp; In-House GST Accounting Overview.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="nav('integrations')" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-md flex items-center gap-1.5">
+          <i data-lucide="git-merge" class="w-3.5 h-3.5 text-[#408dfb]"></i>Dept Integrations
+        </button>
+        ${isRole('prod') ? `<button onclick="nav('orders')" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">+ New Order</button>` : ''}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Open Orders (Pending Dispatch)</div>
+        <div class="text-2xl font-bold tabular text-[#408dfb] mt-1">${openOrders}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">${db.orders.length} total orders recorded</div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Net Sales Revenue (FY 26-27)</div>
+        <div class="text-2xl font-bold tabular text-emerald-600 mt-1">${inr(netRev)}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Cash &amp; Bank: ${inr(cashBank)}</div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Raw Materials Below Min</div>
+        <div class="text-2xl font-bold tabular ${lowRM > 0 ? 'text-rose-600' : 'text-emerald-600'} mt-1">${lowRM}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Districts covered: ${cv.c} / ${cv.t}</div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Pending Approvals / Blocked</div>
+        <div class="text-2xl font-bold tabular ${pendApp > 0 ? 'text-amber-600' : 'text-slate-700'} mt-1">${pendApp} <span class="text-sm font-normal text-slate-400">/ ${blockedCount} blocked</span></div>
+        <div class="text-[11px] text-slate-400 mt-0.5">${db.dist.length} total parties onboarded</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold text-slate-700 mb-3">Raw Material Stock vs Minimum Threshold</h3>
+        <div class="h-56"><canvas id="ch-rm"></canvas></div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold text-slate-700 mb-3">Salesperson Target vs Dispatched Bags</h3>
+        <div class="h-56"><canvas id="ch-sales"></canvas></div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Recent Operational &amp; Accounting Activity</div>
+      <div class="divide-y divide-slate-100">
+        ${db.log.slice(0, 8).map(l => `<div class="px-4 py-2.5 text-xs flex justify-between gap-3"><span class="text-slate-700">${E(l.m)}</span><span class="text-slate-400 shrink-0">${E(l.t)}</span></div>`).join('') || '<div class="p-4 text-xs text-slate-400">No activity yet.</div>'}
+      </div>
+    </div>
+  `;
+};
+
+function initDashCharts() {
+  const c1 = $('#ch-rm');
+  if (c1) {
+    charts.push(new Chart(c1, {
+      type: 'bar',
+      data: {
+        labels: db.rms.map(r => r.name),
+        datasets: [
+          { label: 'Current Stock', data: db.rms.map(r => r.stock), backgroundColor: '#408dfb', borderRadius: 4 },
+          { label: 'Min Level',     data: db.rms.map(r => r.min),   backgroundColor: '#f59e0b', borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    }));
+  }
+  const c2 = $('#ch-sales');
+  if (c2) {
+    charts.push(new Chart(c2, {
+      type: 'bar',
+      data: {
+        labels: db.emps.map(e => e.name),
+        datasets: [
+          { label: 'Target (Bags)', data: db.emps.map(e => e.target), backgroundColor: '#cbd5e1', borderRadius: 4 },
+          { label: 'Dispatched',    data: db.emps.map(e => db.orders.filter(o => o.emp === e.id && o.stage === 'dispatched').reduce((s, o) => s + o.bags, 0)), backgroundColor: '#10b981', borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    }));
+  }
+}
+
+VIEWS.integrations = () => {
+  const readyToBill = db.orders.filter(o => o.stage === 'dispatched' && !o.billed).length;
+  const unpostedTravel = db.emps.filter(e => !e.travelPosted).length;
+  const unconvVisits = db.visits.filter(x => !x.converted).length;
+  const pendTrucks = db.orders.filter(o => o.stage === 'entered').length;
+  const inTransitPO = db.incoming.filter(i => i.status === 'In Transit').length;
+  const openJW = db.jwShortages.filter(j => j.status === 'Open').length;
+
+  const cards = [
+    { from: 'HR', to: 'Accounts & Admin', title: 'Travel Allowance → Journal Voucher', desc: 'Posts calculated KM & fixed travel allowances directly to Expense (5200) & Bank (1020).', stat: `${unpostedTravel} unposted`, go: 'hr', ok: unpostedTravel === 0 },
+    { from: 'CRM', to: 'Data Op & Accounts', title: 'Visit Expense & Lead Conversion', desc: 'Auto-posts field visit expenses (5050/1010) and converts visited parties into Distributor onboarding.', stat: `${unconvVisits} unconverted leads`, go: 'visits', ok: unconvVisits === 0 },
+    { from: 'Production', to: 'Logistics', title: 'Order Entry → Truck Booking', desc: 'Single order entry alerts Logistics with tons, location, and previous trip rate history.', stat: `${pendTrucks} awaiting truck`, go: 'logistics', ok: pendTrucks === 0 },
+    { from: 'Production', to: 'Accounting', title: 'Dispatched Orders → GST Invoicing', desc: 'Dispatched orders queue in Billing for 1-click pre-filled GST Tax Invoice generation.', stat: `${readyToBill} ready to bill`, go: 'billing', ok: readyToBill === 0 },
+    { from: 'Purchase', to: 'Accounts & Inventory', title: 'PO GRN → Stock + Input GST Bill', desc: 'Receiving an incoming PO adds RM stock and auto-posts Supplier Payable with 18% Input GST.', stat: `${inTransitPO} POs in transit`, go: 'purchase', ok: inTransitPO === 0 },
+    { from: 'Plant / Capacity', to: 'CRM Handler', title: 'Job-Work Client RM Shortages', desc: 'Client stock shortfalls trigger CRM alerts so clients replenish material before production.', stat: `${openJW} open shortages`, go: 'jwshort', ok: openJW === 0 }
+  ];
+
+  const allowed = screensFor(db.role);
+  return `
+    <div class="mb-5">
+      <h1 class="text-lg font-bold text-slate-800">Cross-Department Integrations Hub</h1>
+      <p class="text-xs text-slate-500">Live handoff status connecting HR, CRM, Data Operator, Production, Logistics, Purchase &amp; In-House Accounting.</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      ${cards.map(c => `
+        <div class="bg-white border border-[#e2e8f0] rounded-lg p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#408dfb] bg-blue-50 px-2 py-0.5 rounded">${E(c.from)} → ${E(c.to)}</span>
+              ${badge(c.stat, c.ok ? 'ok' : 'warn')}
+            </div>
+            <h3 class="text-sm font-semibold text-slate-800 mb-1">${E(c.title)}</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">${E(c.desc)}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+            ${allowed.includes(c.go)
+              ? `<button onclick="nav('${c.go}')" class="px-3 py-1.5 bg-slate-100 hover:bg-[#408dfb] hover:text-white text-slate-700 text-xs font-medium rounded-md transition">Open Module →</button>`
+              : `<span class="text-[11px] text-slate-400">Restricted to ${E(c.to)}</span>`}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+/* ============================================================================
+   7. BUILT-IN IN-HOUSE GST ACCOUNTING SUITE
+   ============================================================================ */
+VIEWS.acc_dash = () => {
+  const b = getAccountBalances();
+  const recv = b['1100'].bal;
+  const pay  = b['2010'].bal;
+  const cashBank = b['1010'].bal + b['1020'].bal;
+  const outGST = b['2110'].bal + b['2120'].bal + b['2130'].bal;
+  const inGST  = b['1300'].bal;
+  const netGST = outGST - inGST;
+  const netSales = b['4000'].bal - b['4100'].bal;
+  const totExp = b['5000'].bal + b['5050'].bal + b['5100'].bal + b['5200'].bal + b['5300'].bal;
+
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div>
+        <h1 class="text-lg font-bold text-slate-800">In-House GST Accounting Overview</h1>
+        <p class="text-xs text-slate-500">Live double-entry books for ${E(COMPANY.name)} (GSTIN: ${E(COMPANY.gstin)}).</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="nav('billing')" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">+ New GST Invoice</button>
+        <button onclick="nav('acc_reports')" class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-medium rounded-md">Trial Balance &amp; GSTR-1</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Accounts Receivable</div>
+        <div class="text-xl font-bold tabular text-[#408dfb] mt-1">${inr(recv)}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">${db.bills.filter(x => x.status !== 'Paid').length} unpaid invoices</div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Accounts Payable</div>
+        <div class="text-xl font-bold tabular text-amber-600 mt-1">${inr(pay)}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Suppliers &amp; freight dues</div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Cash &amp; HDFC Bank</div>
+        <div class="text-xl font-bold tabular text-emerald-600 mt-1">${inr(cashBank)}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Cash: ${inr(b['1010'].bal)} • Bank: ${inr(b['1020'].bal)}</div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <div class="text-xs text-slate-500">Net GST Payable (Out − In)</div>
+        <div class="text-xl font-bold tabular ${netGST > 0 ? 'text-rose-600' : 'text-emerald-600'} mt-1">${inr(netGST)}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Out: ${inr(outGST)} • ITC: ${inr(inGST)}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold text-slate-700 mb-3">Income vs Expenses &amp; Net Profit</h3>
+        <div class="h-60"><canvas id="ch-acc"></canvas></div>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4 flex flex-col justify-between">
+        <div>
+          <h3 class="text-xs font-semibold text-slate-700 mb-3">P&amp;L Snapshot</h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Net Sales Revenue</span><span class="font-semibold tabular text-emerald-700">${inr(netSales)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Raw Material Purchases</span><span class="tabular">${inr(b['5000'].bal)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Freight &amp; Logistics</span><span class="tabular">${inr(b['5100'].bal)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Travel &amp; Field Visits</span><span class="tabular">${inr(b['5200'].bal + b['5050'].bal)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Operating Expenses</span><span class="tabular">${inr(b['5300'].bal)}</span></div>
+            <div class="border-t pt-2 flex justify-between font-bold text-slate-800"><span>Net Profit / (Loss)</span><span class="tabular ${netSales - totExp >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(netSales - totExp)}</span></div>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t text-[11px] text-slate-400">Total Journal Vouchers: ${db.journals.length}</div>
+      </div>
+    </div>
+  `;
+};
+
+function initAccCharts() {
+  const el = $('#ch-acc');
+  if (!el) return;
+  const b = getAccountBalances();
+  const inc = b['4000'].bal - b['4100'].bal;
+  const exp = b['5000'].bal + b['5050'].bal + b['5100'].bal + b['5200'].bal + b['5300'].bal;
+  charts.push(new Chart(el, {
+    type: 'bar',
+    data: {
+      labels: ['Net Sales Revenue', 'Total Expenses', 'Net Profit'],
+      datasets: [{ label: 'Amount (INR)', data: [inc, exp, inc - exp], backgroundColor: ['#10b981', '#f59e0b', '#408dfb'], borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  }));
+}
+
+/* ---------- GST INVOICING & BRD BILLING GATE ---------- */
+VIEWS.billing = () => {
+  const canEdit = isRole('acct');
+  const readyOrders = db.orders.filter(o => o.stage === 'dispatched' && !o.billed);
+  if (!invDraft.length) {
+    const p0 = db.products[0];
+    invDraft = [{ product: p0.name, qty: 10, rate: p0.rate, gst: p0.gst }];
+  }
+  const selSerial = prefillOrderId ? (db.orders.find(o => o.id === prefillOrderId)?.serial || db.dist[0].serial) : db.dist[0].serial;
+  const partyOpts = db.dist.map(d => `<option value="${E(d.serial)}" ${d.serial === selSerial ? 'selected' : ''}>${E(d.name)} (${E(d.serial)}) — ${E(d.state)}</option>`).join('');
+
+  const last = db.bills[db.bills.length - 1];
+  const waMsg = last
+    ? `GST Tax Invoice ${last.no} Issued\nParty: ${last.name} (${last.serial})\nTotal: ${inr(last.total)}\nSent via WhatsApp to: ${empName(last.emp)} (Salesperson) & ${seniorOf(last.emp)} (State Head)`
+    : 'Issue a GST invoice to preview the automated WhatsApp message.';
+
+  return `
+    <div class="mb-5">
+      <h1 class="text-lg font-bold text-slate-800">GST Invoicing &amp; BRD Billing Gate</h1>
+      <p class="text-xs text-slate-500">Enforces BRD Rules 1, 2, 3, 4, 8 &amp; 9: blocks missing docs, bounced cheques, and 0-credit parties without advance.</p>
+    </div>
+
+    ${readyOrders.length && canEdit ? `
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3.5 mb-5">
+      <div class="text-xs font-semibold text-blue-800 mb-2">Dispatched Orders Ready to Bill (${readyOrders.length})</div>
+      <div class="flex flex-wrap gap-2">
+        ${readyOrders.map(o => `<button onclick="prefillBillFromOrder('${E(o.id)}')" class="px-3 py-1.5 bg-white border border-blue-300 hover:bg-[#408dfb] hover:text-white text-blue-800 rounded-md text-xs font-medium transition">
+          Bill ${E(o.id)} — ${E(o.party)} (${o.bags} bags ${E(o.product)})
+        </button>`).join('')}
+      </div>
+    </div>` : ''}
+
+    ${canEdit ? `
+    <div class="bg-white border border-[#e2e8f0] rounded-lg p-4 mb-5">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-slate-800">Create GST Tax Invoice ${prefillOrderId ? `<span class="text-xs text-[#408dfb]">(Linked: ${E(prefillOrderId)})</span>` : ''}</h2>
+        <button onclick="addInvLine()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium">+ Add Line Item</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-medium text-slate-500 mb-1">Distributor / Job-Work Client</label>
+          <select id="bParty" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white">${partyOpts}</select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-500 mb-1">Invoice Date</label>
+          <input id="bDate" type="date" value="${todayISO()}" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md" />
+        </div>
+      </div>
+      <div class="overflow-x-auto mb-3">
+        <table class="w-full text-xs">
+          <thead><tr class="bg-slate-50 text-slate-500 border-b"><th class="p-2 text-left">Product</th><th class="p-2 text-right w-24">Qty (Bags)</th><th class="p-2 text-right w-28">Rate (₹)</th><th class="p-2 text-right w-20">GST %</th><th class="p-2 text-right w-28">Line Total</th><th class="p-2 w-10"></th></tr></thead>
+          <tbody>
+            ${invDraft.map((ln, idx) => {
+              const sub = ln.qty * ln.rate;
+              const tot = sub + (sub * ln.gst / 100);
+              return `<tr class="border-b">
+                <td class="p-1.5"><select onchange="updInvLine(${idx},'product',this.value)" class="w-full px-2 py-1 border rounded text-xs bg-white">${db.products.map(p => `<option value="${E(p.name)}" ${p.name === ln.product ? 'selected' : ''}>${E(p.name)}</option>`).join('')}</select></td>
+                <td class="p-1.5"><input type="number" min="1" value="${ln.qty}" onchange="updInvLine(${idx},'qty',this.value)" class="w-full px-2 py-1 border rounded text-right tabular" /></td>
+                <td class="p-1.5"><input type="number" value="${ln.rate}" onchange="updInvLine(${idx},'rate',this.value)" class="w-full px-2 py-1 border rounded text-right tabular" /></td>
+                <td class="p-1.5"><input type="number" value="${ln.gst}" onchange="updInvLine(${idx},'gst',this.value)" class="w-full px-2 py-1 border rounded text-right tabular" /></td>
+                <td class="p-1.5 text-right font-medium tabular">${inr(tot)}</td>
+                <td class="p-1.5 text-center">${invDraft.length > 1 ? `<button onclick="delInvLine(${idx})" class="text-rose-500 hover:text-rose-700">&times;</button>` : ''}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div class="text-xs text-slate-500">Auto-computes <b>CGST + SGST</b> for Uttar Pradesh parties and <b>IGST</b> for Inter-State parties.</div>
+        <button onclick="issueGSTInvoice()" class="px-4 py-2 bg-[#408dfb] hover:bg-[#2b76e5] text-white text-xs font-semibold rounded-md">Check Billing Gate &amp; Issue GST Invoice</button>
+      </div>
+    </div>` : ''}
+
+    <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden mb-5">
+      <div class="px-4 py-3 bg-slate-50 border-b flex justify-between items-center">
+        <span class="text-xs font-semibold uppercase text-slate-600">Issued GST Tax Invoices (${db.bills.length})</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500 bg-slate-50/50"><th class="p-2.5 text-left">Invoice #</th><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Party &amp; Salesperson</th><th class="p-2.5 text-right">Taxable</th><th class="p-2.5 text-right">GST</th><th class="p-2.5 text-right">Grand Total</th><th class="p-2.5 text-left">Status</th><th class="p-2.5 text-right">Actions</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.bills.map((b, i) => `
+              <tr>
+                <td class="p-2.5 font-semibold text-[#408dfb]">${E(b.no)}</td>
+                <td class="p-2.5">${E(b.date)}</td>
+                <td class="p-2.5"><div class="font-medium text-slate-800">${E(b.name)}</div><div class="text-[11px] text-slate-400">${E(empName(b.emp))} • ${E(b.state)}</div></td>
+                <td class="p-2.5 text-right tabular">${inr(b.taxable)}</td>
+                <td class="p-2.5 text-right tabular">${inr(b.cgst + b.sgst + b.igst)}</td>
+                <td class="p-2.5 text-right font-semibold tabular">${inr(b.total)}</td>
+                <td class="p-2.5">${b.cn ? badge('Credit Note Issued', 'info') : b.status === 'Paid' ? badge('Paid', 'ok') : badge('Unpaid', 'warn')}</td>
+                <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+                  <button onclick="viewInvoicePDF(${i})" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-[11px] font-medium">Print / PDF</button>
+                  ${canEdit && b.status !== 'Paid' && !b.cn ? `<button onclick="markBillPaid(${i})" class="px-2 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded text-[11px] font-medium">Mark Paid</button>` : ''}
+                  ${canEdit && !b.cn ? `<button onclick="openCNModal(${i})" class="px-2 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded text-[11px] font-medium">Req CN</button>` : ''}
+                </td>
+              </tr>
+            `).join('') || '<tr><td colspan="8" class="p-4 text-center text-slate-400">No invoices yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-4">
+      <div class="text-xs font-semibold text-emerald-800 mb-1">Automated WhatsApp Bill Dispatch Preview (Salesperson &amp; State Head — No Login)</div>
+      <pre class="text-xs text-emerald-900 whitespace-pre-wrap font-sans">${E(waMsg)}</pre>
+    </div>
+  `;
+};
+
+function prefillBillFromOrder(oid) {
+  const o = db.orders.find(x => x.id === oid); if (!o) return;
+  const p = prodByName(o.product);
+  prefillOrderId = oid;
+  invDraft = [{ product: o.product, qty: o.bags, rate: p.rate, gst: p.gst }];
+  render();
+  toast(`Pre-filled invoice from ${oid}`, 'info');
+}
+function addInvLine() {
+  const p = db.products[0];
+  invDraft.push({ product: p.name, qty: 10, rate: p.rate, gst: p.gst });
+  render();
+}
+function delInvLine(idx) { invDraft.splice(idx, 1); render(); }
+function updInvLine(idx, k, val) {
+  if (k === 'product') {
+    const p = prodByName(val);
+    invDraft[idx] = { product: p.name, qty: invDraft[idx].qty, rate: p.rate, gst: p.gst };
+  } else {
+    invDraft[idx][k] = +val || 0;
+  }
+  render();
+}
+
+function issueGSTInvoice() {
+  const d = db.dist.find(x => x.serial === v('bParty'));
+  const date = v('bDate') || todayISO();
+  if (!d) return toast('Select a party.', 'bad');
+
+  let taxable = 0, totTax = 0;
+  const items = invDraft.map(ln => {
+    const p = prodByName(ln.product);
+    const tx = ln.qty * ln.rate;
+    const tax = +(tx * ln.gst / 100).toFixed(2);
+    taxable += tx; totTax += tax;
+    return { product: ln.product, hsn: p.hsn, qty: ln.qty, rate: ln.rate, gst: ln.gst, taxable: tx, tax };
+  });
+  const total = +(taxable + totTax).toFixed(2);
+  if (total <= 0) return toast('Invoice total must be greater than zero.', 'bad');
+
+  const why = billingGate(d, total);
+  if (why) {
+    addLog(`Billing Gate BLOCKED for ${d.name}: ${why}`);
+    saveDB();
+    return toast('BLOCKED: ' + why, 'bad');
+  }
+
+  const intra = d.state === COMPANY.state;
+  const cgst = intra ? +(totTax / 2).toFixed(2) : 0;
+  const sgst = intra ? +(totTax - cgst).toFixed(2) : 0;
+  const igst = intra ? 0 : totTax;
+  const no = 'FC/26-27/' + String(db.bills.length + 1).padStart(4, '0');
+
+  let status = 'Unpaid', paidAmt = 0;
+  const jLines = [{ acc: '4000', dr: 0, cr: taxable }];
+  if (intra) { jLines.push({ acc: '2110', dr: 0, cr: cgst }, { acc: '2120', dr: 0, cr: sgst }); }
+  else { jLines.push({ acc: '2130', dr: 0, cr: igst }); }
+
+  if (d.credit === 0 && d.advance >= total) {
+    d.advance = +(d.advance - total).toFixed(2);
+    status = 'Paid'; paidAmt = total;
+    jLines.unshift({ acc: '2020', dr: total, cr: 0 });
+  } else {
+    jLines.unshift({ acc: '1100', dr: total, cr: 0 });
+  }
+
+  db.bills.push({ no, date, serial: d.serial, name: d.name, state: d.state, gstin: d.gst, emp: d.emp, items, taxable, cgst, sgst, igst, total, paidAmt, status, cn: false });
+  items.forEach(it => { db.fgAcct[it.product] = Math.max(0, (db.fgAcct[it.product] || 0) - it.qty); });
+  postJournal(date, no, `GST Sales Invoice ${no} — ${d.name}`, jLines, d.serial);
+
+  if (prefillOrderId) {
+    const o = db.orders.find(x => x.id === prefillOrderId);
+    if (o) o.billed = true;
+    prefillOrderId = null;
+  }
+
+  notify(`${empName(d.emp)} & ${seniorOf(d.emp)}`, `GST Bill ${no} for ${d.name} (${inr(total)}) sent on WhatsApp.`, 'WhatsApp Only');
+  addLog(`GST Invoice ${no} issued for ${d.name} (${inr(total)}) & posted to Accounts.`);
+  saveDB(); render();
+  toast(`GST Invoice ${no} issued & WhatsApp sent to salesperson & State Head.`);
+}
+
+function markBillPaid(i) {
+  const b = db.bills[i];
+  b.status = 'Paid'; b.paidAmt = b.total;
+  postJournal(todayISO(), 'RCPT-' + b.no.slice(-4), `Bank Payment Received — ${b.no} (${b.name})`, [
+    { acc: '1020', dr: b.total, cr: 0 },
+    { acc: '1100', dr: 0, cr: b.total }
+  ], b.serial);
+  addLog(`Payment received for ${b.no} (${inr(b.total)})`);
+  saveDB(); render(); toast(`${b.no} marked paid & journal posted.`);
+}
+
+function openCNModal(i) {
+  const b = db.bills[i];
+  openModal(`Request Credit Note — ${b.no}`, `
+    <p class="mb-3 text-slate-600">BRD Rule 3: Accountant cannot issue a Credit Note without Admin approval.</p>
+    <label class="block text-[11px] font-medium text-slate-500 mb-1">Reason for Credit Note</label>
+    <input id="cnReason" placeholder="e.g. Damaged bags / rate difference" class="w-full px-3 py-2 border rounded-md text-xs" />
+  `, `<button onclick="closeModal()" class="px-3 py-1.5 bg-slate-100 rounded-md text-xs">Cancel</button>
+      <button onclick="submitCNReq(${i})" class="px-3 py-1.5 bg-[#408dfb] text-white rounded-md text-xs font-medium">Send to Admin</button>`);
+}
+function submitCNReq(i) {
+  const b = db.bills[i], reason = v('cnReason');
+  if (!reason) return toast('Enter a reason.', 'bad');
+  db.approvals.push({ id: db.approvals.length + 1, type: 'credit', bi: i, serial: b.serial, party: `${b.name} (${b.no})`, by: 'Accountant', reason, status: 'Pending' });
+  notify('Admin', `Credit note approval requested for ${b.no} (${b.name}): ${reason}`);
+  addLog(`Credit note requested for ${b.no}`);
+  saveDB(); closeModal(); render(); toast('Credit note request sent to Admin.', 'info');
+}
+
+function viewInvoicePDF(i) {
+  const b = db.bills[i];
+  const html = `
+    <div id="print-area" class="border border-slate-200 rounded-lg p-5 bg-white text-slate-800">
+      <div class="flex justify-between items-start border-b pb-3 mb-4">
+        <div>
+          <div class="text-base font-bold text-slate-900">${E(COMPANY.name)}</div>
+          <div class="text-[11px] text-slate-500">${E(COMPANY.address)}</div>
+          <div class="text-[11px] font-medium mt-0.5">GSTIN: ${E(COMPANY.gstin)} • Phone: ${E(COMPANY.phone)}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-sm font-bold text-[#408dfb] uppercase">Tax Invoice</div>
+          <div class="text-xs font-semibold mt-0.5">${E(b.no)}</div>
+          <div class="text-[11px] text-slate-500">Date: ${E(b.date)}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 mb-4 text-xs">
+        <div class="bg-slate-50 p-3 rounded">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Billed To</div>
+          <div class="font-bold text-slate-800 mt-0.5">${E(b.name)}</div>
+          <div class="text-[11px] text-slate-600">Serial: ${E(b.serial)} • State: ${E(b.state)}</div>
+          <div class="text-[11px] text-slate-600">GSTIN: ${E(b.gstin || 'Unregistered')}</div>
+        </div>
+        <div class="bg-slate-50 p-3 rounded">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Sales &amp; Dispatch Info</div>
+          <div class="mt-0.5">Salesperson: <b>${E(empName(b.emp))}</b></div>
+          <div>State Head: <b>${E(seniorOf(b.emp))}</b></div>
+          <div>Payment Status: <b>${E(b.cn ? 'Credit Note Issued' : b.status)}</b></div>
+        </div>
+      </div>
+      <table class="w-full text-xs border mb-4">
+        <thead><tr class="bg-slate-100 border-b"><th class="p-2 text-left">Item</th><th class="p-2 text-left">HSN</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right">Rate</th><th class="p-2 text-right">Taxable</th><th class="p-2 text-right">GST</th></tr></thead>
+        <tbody>
+          ${b.items.map(it => `<tr class="border-b"><td class="p-2">${E(it.product)}</td><td class="p-2">${E(it.hsn)}</td><td class="p-2 text-right tabular">${it.qty}</td><td class="p-2 text-right tabular">${inr(it.rate)}</td><td class="p-2 text-right tabular">${inr(it.taxable)}</td><td class="p-2 text-right tabular">${inr(it.tax)} (${it.gst}%)</td></tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="flex justify-end">
+        <div class="w-64 space-y-1 text-xs">
+          <div class="flex justify-between"><span>Taxable Value:</span><span class="tabular">${inr(b.taxable)}</span></div>
+          ${b.cgst ? `<div class="flex justify-between"><span>CGST:</span><span class="tabular">${inr(b.cgst)}</span></div><div class="flex justify-between"><span>SGST:</span><span class="tabular">${inr(b.sgst)}</span></div>` : `<div class="flex justify-between"><span>IGST:</span><span class="tabular">${inr(b.igst)}</span></div>`}
+          <div class="flex justify-between font-bold text-sm border-t pt-1.5"><span>Grand Total:</span><span class="tabular">${inr(b.total)}</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+  openModal(`Tax Invoice ${b.no}`, html, `
+    <button onclick="closeModal()" class="px-3 py-1.5 bg-slate-100 rounded-md text-xs">Close</button>
+    <button onclick="window.print()" class="px-3 py-1.5 bg-[#408dfb] text-white rounded-md text-xs font-medium">Print / Save PDF</button>
+  `);
+}
+
+/* ---------- PAYMENTS, ADVANCES & EXPENSES ---------- */
+VIEWS.acc_pay = () => {
+  const canEdit = isRole('acct');
+  const distOpts = db.dist.map(d => `<option value="${E(d.serial)}">${E(d.name)} (${E(d.serial)})</option>`).join('');
+  const supOpts  = db.suppliers.map(s => `<option value="${E(s.id)}">${E(s.name)} (${E(s.location)})</option>`).join('');
+
+  return `
+    <div class="mb-5">
+      <h1 class="text-lg font-bold text-slate-800">Payments, Customer Advances &amp; Expenses</h1>
+      <p class="text-xs text-slate-500">Every entry automatically posts a balanced double-entry Journal Voucher.</p>
+    </div>
+    ${canEdit ? `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold text-slate-800 mb-3">1. Record Customer Advance</h3>
+        <div class="space-y-2.5">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Party</label><select id="advParty" class="w-full px-2.5 py-1.5 text-xs border rounded-md bg-white">${distOpts}</select></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Amount (₹)</label><input id="advAmt" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded-md" placeholder="25000" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Deposit To</label><select id="advMode" class="w-full px-2.5 py-1.5 text-xs border rounded-md bg-white"><option value="1020">HDFC Bank</option><option value="1010">Cash in Hand</option></select></div>
+          <button onclick="recordAdvance()" class="w-full py-2 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save Advance &amp; Post JV</button>
+        </div>
+      </div>
+
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold text-slate-800 mb-3">2. Supplier Purchase Bill (18% ITC)</h3>
+        <div class="space-y-2.5">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Supplier</label><select id="pbSup" class="w-full px-2.5 py-1.5 text-xs border rounded-md bg-white">${supOpts}</select></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Taxable Amount (₹)</label><input id="pbAmt" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded-md" placeholder="40000" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Bill Ref #</label><input id="pbRef" class="w-full px-2.5 py-1.5 text-xs border rounded-md" placeholder="SUP-INV-22" /></div>
+          <button onclick="recordSupplierBill()" class="w-full py-2 bg-slate-800 text-white text-xs font-medium rounded-md">Record Bill + Input GST</button>
+        </div>
+      </div>
+
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold text-slate-800 mb-3">3. Operating Expense / Payout</h3>
+        <div class="space-y-2.5">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Expense Account</label><select id="exAcc" class="w-full px-2.5 py-1.5 text-xs border rounded-md bg-white"><option value="5300">Operating Expenses</option><option value="5100">Freight &amp; Logistics</option><option value="5200">Travel Allowance</option><option value="2010">Supplier Payout (AP)</option></select></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Amount (₹)</label><input id="exAmt" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded-md" placeholder="5000" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Narration</label><input id="exDesc" class="w-full px-2.5 py-1.5 text-xs border rounded-md" placeholder="e.g. Plant utility bill" /></div>
+          <button onclick="recordExpense()" class="w-full py-2 bg-emerald-600 text-white text-xs font-medium rounded-md">Post Expense Voucher</button>
+        </div>
+      </div>
+    </div>` : ''}
+
+    <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Recent Payment &amp; Expense Vouchers</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">JV #</th><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Ref</th><th class="p-2.5 text-left">Description</th><th class="p-2.5 text-right">Amount</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${[...db.journals].reverse().slice(0, 12).map(j => {
+              const tot = j.lines.reduce((s, l) => s + (+l.dr || 0), 0);
+              return `<tr><td class="p-2.5 font-semibold text-[#408dfb]">${E(j.id)}</td><td class="p-2.5">${E(j.date)}</td><td class="p-2.5">${E(j.ref)}</td><td class="p-2.5">${E(j.desc)}</td><td class="p-2.5 text-right font-medium tabular">${inr(tot)}</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
+
+function recordAdvance() {
+  const d = db.dist.find(x => x.serial === v('advParty')), amt = +v('advAmt'), mode = v('advMode');
+  if (!d || amt <= 0) return toast('Enter valid advance amount.', 'bad');
+  d.advance = +(d.advance + amt).toFixed(2);
+  postJournal(todayISO(), 'ADV-' + d.serial.slice(-4), `Advance Received from ${d.name}`, [
+    { acc: mode, dr: amt, cr: 0 }, { acc: '2020', dr: 0, cr: amt }
+  ], d.serial);
+  addLog(`Advance ${inr(amt)} recorded for ${d.name}`);
+  saveDB(); render(); toast(`Advance ${inr(amt)} posted for ${d.name}.`);
+}
+function recordSupplierBill() {
+  const s = db.suppliers.find(x => x.id === v('pbSup')), amt = +v('pbAmt'), ref = v('pbRef') || 'PUR';
+  if (!s || amt <= 0) return toast('Enter valid amount.', 'bad');
+  const gst = +(amt * 0.18).toFixed(2);
+  postJournal(todayISO(), ref, `Supplier Purchase Bill — ${s.name} (18% ITC)`, [
+    { acc: '5000', dr: amt, cr: 0 }, { acc: '1300', dr: gst, cr: 0 }, { acc: '2010', dr: 0, cr: +(amt + gst).toFixed(2) }
+  ], s.id);
+  addLog(`Supplier bill ${ref} (${s.name}) posted: ${inr(amt + gst)}`);
+  saveDB(); render(); toast(`Supplier bill posted with ${inr(gst)} Input GST.`);
+}
+function recordExpense() {
+  const acc = v('exAcc'), amt = +v('exAmt'), desc = v('exDesc') || 'Expense voucher';
+  if (amt <= 0) return toast('Enter valid amount.', 'bad');
+  postJournal(todayISO(), 'EXP-' + (db.journals.length + 1), desc, [
+    { acc, dr: amt, cr: 0 }, { acc: '1020', dr: 0, cr: amt }
+  ]);
+  addLog(`Expense posted: ${desc} (${inr(amt)})`);
+  saveDB(); render(); toast('Expense journal posted.');
+}
+
+/* ---------- CHEQUES & BANK BOOK ---------- */
+VIEWS.cheques = () => {
+  const isAcct = isRole('acct');
+  const withChq = db.dist.map((d, i) => ({ d, i })).filter(x => x.d.chq);
+  const noChq = db.dist.filter(d => !d.chq);
+  return `
+    <div class="mb-5">
+      <h1 class="text-lg font-bold text-slate-800">Cheque Register (Shagun &amp; Blank)</h1>
+      <p class="text-xs text-slate-500">Data Operator records incoming cheques; Accountant records bank clearing or bounce (Rule 8).</p>
+    </div>
+    <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden mb-5">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Cheques Held &amp; Bank Status</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Party</th><th class="p-2.5 text-left">Type</th><th class="p-2.5 text-left">Cheque #</th><th class="p-2.5 text-right">Amount</th><th class="p-2.5 text-left">Status</th><th class="p-2.5 text-left">Civil / Gate</th><th class="p-2.5 text-right">Actions</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${withChq.map(({ d, i }) => {
+              const c = d.chq;
+              const k = c.status === 'Cleared' ? 'ok' : c.status === 'Bounced' ? 'bad' : 'warn';
+              let act = '';
+              if (isAcct && c.status === 'Received') act = `<button onclick="updChq(${i},'Sent to bank')" class="px-2 py-1 bg-blue-50 text-blue-700 rounded text-[11px] font-medium">Send to Bank</button>`;
+              if (isAcct && c.status === 'Sent to bank') act = `<button onclick="updChq(${i},'Cleared')" class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-[11px] font-medium mr-1">Cleared</button><button onclick="updChq(${i},'Bounced')" class="px-2 py-1 bg-rose-50 text-rose-700 rounded text-[11px] font-medium">Bounced</button>`;
+              return `<tr>
+                <td class="p-2.5 font-medium">${E(d.name)} <span class="text-slate-400">(${E(d.serial)})</span></td>
+                <td class="p-2.5">${E(c.type)}</td><td class="p-2.5 font-mono">${E(c.no)}</td>
+                <td class="p-2.5 text-right tabular">${c.amt ? inr(c.amt) : '-'}</td>
+                <td class="p-2.5">${badge(c.status, k)}</td>
+                <td class="p-2.5">${d.blocked ? badge('Billing Blocked', 'bad') : badge(d.civil || 'Good', 'ok')}</td>
+                <td class="p-2.5 text-right">${act}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+      <h3 class="text-xs font-semibold text-slate-700 mb-2">Parties Without Cheque (Advance-Only)</h3>
+      <div class="text-xs text-slate-600">${noChq.map(d => `${E(d.name)} (${E(d.serial)})`).join(', ') || 'None'}</div>
+    </div>
+  `;
+};
+
+function updChq(i, st) {
+  const d = db.dist[i];
+  d.chq.status = st;
+  if (st === 'Bounced') {
+    d.blocked = true; d.civil = 'Low (Bounced)';
+    db.approvals.push({ id: db.approvals.length + 1, type: 'bounce', serial: d.serial, party: d.name, by: 'Accountant', reason: `Cheque ${d.chq.no} bounced`, status: 'Pending' });
+    notify('Data Operator', `Cheque bounced for ${d.name}. Billing blocked until Admin permits.`);
+    notify('Accountant', `Cheque bounced for ${d.name}. Billing blocked until Admin permits.`);
+    addLog(`Cheque bounced: ${d.name} (${d.chq.no}). Billing blocked.`);
+    saveDB(); render(); return toast(`Cheque bounced! ${d.name} blocked until Admin approves.`, 'bad');
+  }
+  if (st === 'Cleared') {
+    if (d.chq.amt > 0) {
+      d.advance = +(d.advance + d.chq.amt).toFixed(2);
+      postJournal(todayISO(), d.chq.no, `Shagun Cheque Cleared — ${d.name}`, [
+        { acc: '1020', dr: d.chq.amt, cr: 0 }, { acc: '2020', dr: 0, cr: d.chq.amt }
+      ], d.serial);
+    }
+    notify('Data Operator', `Shagun cheque of ${inr(d.chq.amt)} for ${d.name} has cleared.`);
+    addLog(`Cheque cleared: ${d.name} (${inr(d.chq.amt)})`);
+  } else {
+    addLog(`Cheque sent to bank: ${d.name}`);
+  }
+  saveDB(); render(); toast(`Cheque marked ${st}.`);
+}
+
+/* ---------- CHART OF ACCOUNTS & GENERAL JOURNAL ---------- */
+VIEWS.acc_coa = () => {
+  const b = getAccountBalances();
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div><h1 class="text-lg font-bold text-slate-800">Chart of Accounts &amp; General Journal</h1><p class="text-xs text-slate-500">Real-time ledger balances calculated from all double-entry vouchers.</p></div>
+      ${isRole('acct') ? `<button onclick="openJVModal()" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">+ Manual Journal Voucher</button>` : ''}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Chart of Accounts</div>
+        <div class="overflow-x-auto max-h-[520px]">
+          <table class="w-full text-xs">
+            <thead><tr class="border-b text-slate-500 sticky top-0 bg-white"><th class="p-2 text-left">Code</th><th class="p-2 text-left">Account</th><th class="p-2 text-left">Type</th><th class="p-2 text-right">Balance</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+              ${Object.values(b).map(a => `<tr><td class="p-2 font-mono text-slate-500">${E(a.code)}</td><td class="p-2 font-medium">${E(a.name)}</td><td class="p-2">${badge(a.type, a.type === 'Asset' ? 'info' : a.type === 'Income' ? 'ok' : a.type === 'Expense' ? 'warn' : 'gray')}</td><td class="p-2 text-right font-semibold tabular">${inr(a.bal)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">General Journal (${db.journals.length} Vouchers)</div>
+        <div class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+          ${[...db.journals].reverse().map(j => `
+            <div class="p-3 text-xs">
+              <div class="flex justify-between font-semibold text-slate-800 mb-1"><span>${E(j.id)} — ${E(j.desc)}</span><span class="text-slate-400 font-normal">${E(j.date)}</span></div>
+              <div class="space-y-0.5 pl-2 border-l-2 border-slate-200">
+                ${j.lines.map(l => `<div class="flex justify-between text-[11px]"><span class="text-slate-600">${E(l.acc)} ${E(accName(l.acc))}</span><span class="tabular">${l.dr ? `<span class="text-emerald-700">Dr ${inr(l.dr)}</span>` : `<span class="text-rose-700">Cr ${inr(l.cr)}</span>`}</span></div>`).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+};
+
+function openJVModal() {
+  const opts = COA_DEF.map(a => `<option value="${a.code}">${a.code} — ${E(a.name)}</option>`).join('');
+  openModal('New Manual Journal Voucher', `
+    <div class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-[11px] text-slate-500 mb-1">Debit Account</label><select id="jvDr" class="w-full px-2.5 py-1.5 border rounded text-xs bg-white">${opts}</select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Credit Account</label><select id="jvCr" class="w-full px-2.5 py-1.5 border rounded text-xs bg-white">${opts}</select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-[11px] text-slate-500 mb-1">Amount (₹)</label><input id="jvAmt" type="number" class="w-full px-2.5 py-1.5 border rounded text-xs" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Date</label><input id="jvDate" type="date" value="${todayISO()}" class="w-full px-2.5 py-1.5 border rounded text-xs" /></div>
+      </div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Narration</label><input id="jvDesc" class="w-full px-2.5 py-1.5 border rounded text-xs" placeholder="Adjustment entry" /></div>
+    </div>
+  `, `<button onclick="closeModal()" class="px-3 py-1.5 bg-slate-100 rounded text-xs">Cancel</button>
+      <button onclick="saveManualJV()" class="px-3 py-1.5 bg-[#408dfb] text-white rounded text-xs font-medium">Post Journal</button>`);
+}
+function saveManualJV() {
+  const dr = v('jvDr'), cr = v('jvCr'), amt = +v('jvAmt'), desc = v('jvDesc') || 'Manual JV';
+  if (dr === cr || amt <= 0) return toast('Select different accounts and a positive amount.', 'bad');
+  postJournal(v('jvDate'), 'MAN-JV', desc, [{ acc: dr, dr: amt, cr: 0 }, { acc: cr, dr: 0, cr: amt }]);
+  saveDB(); closeModal(); render(); toast('Manual Journal Voucher posted.');
+}
+
+/* ---------- PARTY LEDGERS ---------- */
+VIEWS.acc_ledger = () => {
+  const parties = [
+    ...db.dist.map(d => ({ id: d.serial, label: `${d.name} (${d.serial} • ${d.type})` })),
+    ...db.suppliers.map(s => ({ id: s.id, label: `${s.name} (${s.id} • Supplier)` }))
+  ];
+  const rows = [];
+  let running = 0;
+  db.journals.filter(j => j.partySerial === selLedgerParty).forEach(j => {
+    const pLine = j.lines.find(l => ['1100', '2010', '2020'].includes(l.acc)) || j.lines[0];
+    const dr = pLine.dr || 0, cr = pLine.cr || 0;
+    running += (dr - cr);
+    rows.push({ date: j.date, jv: j.id, ref: j.ref, desc: j.desc, dr, cr, bal: running });
+  });
+
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div><h1 class="text-lg font-bold text-slate-800">Party Ledgers (Distributors, Clients &amp; Suppliers)</h1><p class="text-xs text-slate-500">Chronological account statement with running balance.</p></div>
+      <div class="flex gap-2">
+        <select onchange="selLedgerParty=this.value;render();" class="px-3 py-1.5 text-xs border border-slate-300 rounded-md bg-white">
+          ${parties.map(p => `<option value="${E(p.id)}" ${p.id === selLedgerParty ? 'selected' : ''}>${E(p.label)}</option>`).join('')}
+        </select>
+        <button onclick="exportLedgerCSV()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-md text-xs font-medium">Export CSV</button>
+      </div>
+    </div>
+    <div id="print-area" class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b flex justify-between items-center">
+        <span class="text-xs font-semibold text-slate-700">Ledger Statement — ${E(selLedgerParty)}</span>
+        <span class="text-xs font-bold tabular ${running >= 0 ? 'text-blue-700' : 'text-emerald-700'}">Closing: ${inr(Math.abs(running))} ${running >= 0 ? 'Dr' : 'Cr'}</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">JV #</th><th class="p-2.5 text-left">Ref</th><th class="p-2.5 text-left">Particulars</th><th class="p-2.5 text-right">Debit</th><th class="p-2.5 text-right">Credit</th><th class="p-2.5 text-right">Running Bal</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows.map(r => `<tr><td class="p-2.5">${E(r.date)}</td><td class="p-2.5 font-mono text-[#408dfb]">${E(r.jv)}</td><td class="p-2.5">${E(r.ref)}</td><td class="p-2.5">${E(r.desc)}</td><td class="p-2.5 text-right tabular">${r.dr ? inr(r.dr) : '-'}</td><td class="p-2.5 text-right tabular">${r.cr ? inr(r.cr) : '-'}</td><td class="p-2.5 text-right font-semibold tabular">${inr(Math.abs(r.bal))} ${r.bal >= 0 ? 'Dr' : 'Cr'}</td></tr>`).join('') || '<tr><td colspan="7" class="p-4 text-center text-slate-400">No ledger entries for this party yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
+function exportLedgerCSV() {
+  const rows = []; let run = 0;
+  db.journals.filter(j => j.partySerial === selLedgerParty).forEach(j => {
+    const pLine = j.lines.find(l => ['1100', '2010', '2020'].includes(l.acc)) || j.lines[0];
+    run += (pLine.dr - pLine.cr);
+    rows.push([j.date, j.id, j.ref, j.desc, pLine.dr, pLine.cr, run]);
+  });
+  exportCSV(`ledger_${selLedgerParty}.csv`, ['Date','JV','Ref','Particulars','Debit','Credit','Balance'], rows);
+}
+
+/* ---------- FINANCIAL & GST REPORTS ---------- */
+VIEWS.acc_reports = () => {
+  const b = getAccountBalances();
+  const tabs = [['tb','Trial Balance'], ['pl','Profit & Loss'], ['bs','Balance Sheet'], ['gstr1','GSTR-1 Sales Register']];
+  let body = '';
+
+  if (accRepTab === 'tb') {
+    let tDr = 0, tCr = 0;
+    const rows = Object.values(b).filter(a => a.dr || a.cr).map(a => {
+      const dr = (a.type === 'Asset' || a.type === 'Expense') ? Math.max(0, a.bal) : Math.max(0, -a.bal);
+      const cr = (a.type === 'Asset' || a.type === 'Expense') ? Math.max(0, -a.bal) : Math.max(0, a.bal);
+      tDr += dr; tCr += cr;
+      return `<tr><td class="p-2.5 font-mono text-slate-500">${E(a.code)}</td><td class="p-2.5 font-medium">${E(a.name)}</td><td class="p-2.5 text-right tabular">${dr ? inr(dr) : '-'}</td><td class="p-2.5 text-right tabular">${cr ? inr(cr) : '-'}</td></tr>`;
+    }).join('');
+    body = `<div class="p-3 bg-slate-50 border-b flex justify-between items-center"><span class="text-xs font-semibold">Trial Balance</span>${Math.abs(tDr - tCr) < 0.05 ? badge('Balanced', 'ok') : badge('Mismatch', 'bad')}</div>
+      <table class="w-full text-xs"><thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Code</th><th class="p-2.5 text-left">Account</th><th class="p-2.5 text-right">Debit</th><th class="p-2.5 text-right">Credit</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">${rows}</tbody>
+      <tfoot><tr class="bg-slate-50 font-bold"><td colspan="2" class="p-2.5">Total</td><td class="p-2.5 text-right tabular">${inr(tDr)}</td><td class="p-2.5 text-right tabular">${inr(tCr)}</td></tr></tfoot></table>`;
+  } else if (accRepTab === 'pl') {
+    const inc = Object.values(b).filter(a => a.type === 'Income');
+    const exp = Object.values(b).filter(a => a.type === 'Expense');
+    const tInc = inc.reduce((s, a) => s + a.bal, 0);
+    const tExp = exp.reduce((s, a) => s + a.bal, 0);
+    body = `<div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+      <div><h4 class="font-bold text-emerald-700 border-b pb-1.5 mb-2">Income</h4>${inc.map(a => `<div class="flex justify-between py-1"><span>${E(a.name)}</span><span class="tabular">${inr(a.bal)}</span></div>`).join('')}<div class="flex justify-between font-bold border-t pt-2 mt-2"><span>Total Income</span><span class="tabular">${inr(tInc)}</span></div></div>
+      <div><h4 class="font-bold text-amber-700 border-b pb-1.5 mb-2">Expenses</h4>${exp.map(a => `<div class="flex justify-between py-1"><span>${E(a.name)}</span><span class="tabular">${inr(a.bal)}</span></div>`).join('')}<div class="flex justify-between font-bold border-t pt-2 mt-2"><span>Total Expenses</span><span class="tabular">${inr(tExp)}</span></div></div>
+      <div class="md:col-span-2 bg-slate-50 p-3 rounded flex justify-between font-bold text-sm"><span>Net Profit / (Loss)</span><span class="tabular ${tInc - tExp >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(tInc - tExp)}</span></div>
+    </div>`;
+  } else if (accRepTab === 'bs') {
+    const assets = Object.values(b).filter(a => a.type === 'Asset');
+    const liab   = Object.values(b).filter(a => a.type === 'Liability' || a.type === 'Equity');
+    const netProfit = Object.values(b).filter(a => a.type === 'Income').reduce((s, a) => s + a.bal, 0) - Object.values(b).filter(a => a.type === 'Expense').reduce((s, a) => s + a.bal, 0);
+    const tA = assets.reduce((s, a) => s + a.bal, 0);
+    const tL = liab.reduce((s, a) => s + a.bal, 0) + netProfit;
+    body = `<div class="p-3 bg-slate-50 border-b flex justify-between items-center"><span class="text-xs font-semibold">Balance Sheet</span>${Math.abs(tA - tL) < 0.05 ? badge('Assets = Liabilities + Equity', 'ok') : badge('Check', 'warn')}</div>
+      <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+        <div><h4 class="font-bold text-blue-700 border-b pb-1.5 mb-2">Assets</h4>${assets.map(a => `<div class="flex justify-between py-1"><span>${E(a.name)}</span><span class="tabular">${inr(a.bal)}</span></div>`).join('')}<div class="flex justify-between font-bold border-t pt-2 mt-2"><span>Total Assets</span><span class="tabular">${inr(tA)}</span></div></div>
+        <div><h4 class="font-bold text-slate-700 border-b pb-1.5 mb-2">Liabilities &amp; Equity</h4>${liab.map(a => `<div class="flex justify-between py-1"><span>${E(a.name)}</span><span class="tabular">${inr(a.bal)}</span></div>`).join('')}<div class="flex justify-between py-1 text-emerald-700"><span>Current Year Net Profit</span><span class="tabular">${inr(netProfit)}</span></div><div class="flex justify-between font-bold border-t pt-2 mt-2"><span>Total Liabilities &amp; Equity</span><span class="tabular">${inr(tL)}</span></div></div>
+      </div>`;
+  } else {
+    body = `<div class="p-3 bg-slate-50 border-b flex justify-between items-center"><span class="text-xs font-semibold">GSTR-1 B2B Sales Register</span><button onclick="exportGSTR1()" class="px-2.5 py-1 bg-[#408dfb] text-white rounded text-[11px] font-medium">Export GSTR-1 CSV</button></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">GSTIN</th><th class="p-2.5 text-left">Party</th><th class="p-2.5 text-left">Inv #</th><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-right">Taxable</th><th class="p-2.5 text-right">CGST</th><th class="p-2.5 text-right">SGST</th><th class="p-2.5 text-right">IGST</th><th class="p-2.5 text-right">Total</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">${db.bills.map(x => `<tr><td class="p-2.5 font-mono">${E(x.gstin || 'URD')}</td><td class="p-2.5">${E(x.name)}</td><td class="p-2.5 font-medium">${E(x.no)}</td><td class="p-2.5">${E(x.date)}</td><td class="p-2.5 text-right tabular">${inr(x.taxable)}</td><td class="p-2.5 text-right tabular">${inr(x.cgst)}</td><td class="p-2.5 text-right tabular">${inr(x.sgst)}</td><td class="p-2.5 text-right tabular">${inr(x.igst)}</td><td class="p-2.5 text-right font-semibold tabular">${inr(x.total)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  return `
+    <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Financial &amp; GST Compliance Reports</h1></div>
+    <div class="flex flex-wrap gap-2 mb-4">
+      ${tabs.map(([k, l]) => `<button onclick="accRepTab='${k}';render();" class="px-3 py-1.5 rounded-md text-xs font-medium ${accRepTab === k ? 'bg-[#408dfb] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">${l}</button>`).join('')}
+    </div>
+    <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">${body}</div>
+  `;
+};
+function exportGSTR1() {
+  exportCSV(`GSTR1_Fasten_${todayISO()}.csv`, ['GSTIN','Receiver Name','Invoice No','Date','Place of Supply','Taxable','CGST','SGST','IGST','Invoice Value'],
+    db.bills.map(b => [b.gstin || 'URD', b.name, b.no, b.date, b.state, b.taxable, b.cgst, b.sgst, b.igst, b.total]));
+}
+
+/* ============================================================================
+   8. SALES & CRM MODULES (HR, TERRITORY, VISITS, DISTRIBUTORS, PRODUCTS)
+   ============================================================================ */
+VIEWS.hr = () => {
+  const canEdit = isRole('hr');
+  const tree = db.heads.map(h => `
+    <div class="mb-3">
+      <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5 text-[#408dfb]"></i>${E(h)} <span class="text-[11px] font-normal text-slate-400">(State Head — No Login)</span></div>
+      <div class="ml-5 mt-1.5 pl-3 border-l-2 border-slate-200 space-y-1">
+        ${db.emps.filter(e => e.senior === h).map(e => `<div class="text-xs text-slate-600">${E(e.name)} <span class="text-slate-400">(${E(e.id)})</span> — ${E(e.area)} • Target: <b>${e.target} ${E(e.unit)}</b></div>`).join('') || '<div class="text-xs text-slate-400">No ASMs</div>'}
+      </div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Sales Team, Meter Attendance &amp; Travel Allowance (Module 1)</h1><p class="text-xs text-slate-500">Salespeople &amp; State Heads have no login. HR enters all profiles, meter readings &amp; allowances.</p></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4"><h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Sales Team Hierarchy</h3>${tree}</div>
+      ${canEdit ? `
+      <div class="lg:col-span-2 bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Add Salesperson (Auto-syncs to CRM &amp; Data Op)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Full Name</label><input id="sName" class="w-full px-2.5 py-1.5 text-xs border rounded-md" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Employee ID</label><input id="sId" placeholder="E104" class="w-full px-2.5 py-1.5 text-xs border rounded-md" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Company Phone</label><input id="sPh" class="w-full px-2.5 py-1.5 text-xs border rounded-md" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Area</label><input id="sArea" class="w-full px-2.5 py-1.5 text-xs border rounded-md" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Reports To (State Head)</label><select id="sSen" class="w-full px-2.5 py-1.5 text-xs border rounded-md bg-white">${db.heads.map(h => `<option>${E(h)}</option>`).join('')}</select></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Monthly Target (Bags)</label><input id="sTar" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded-md" /></div>
+        </div>
+        <button onclick="addSales()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save Salesperson</button>
+      </div>` : ''}
+    </div>
+
+    ${canEdit ? `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Enter Daily Meter Readings (Distance = Night − Morning)</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Salesperson</label><select id="mEmp" class="w-full px-2 py-1.5 text-xs border rounded bg-white">${empOpts()}</select></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Date</label><input id="mDate" type="date" value="${todayISO()}" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Morning</label><input id="mMorn" type="number" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Night</label><input id="mNight" type="number" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+        </div>
+        <button onclick="addMeter()" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save Meter Reading</button>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg p-4">
+        <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Add Fixed / Daily Allowance (Dynamic)</h3>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Salesperson</label><select id="fEmp" class="w-full px-2 py-1.5 text-xs border rounded bg-white">${empOpts()}</select></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Amount (₹)</label><input id="fAmt" type="number" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Note</label><input id="fNote" placeholder="Dec daily" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+        </div>
+        <button onclick="addFixed()" class="px-3 py-1.5 bg-slate-800 text-white text-xs font-medium rounded-md">Add Allowance</button>
+      </div>
+    </div>` : ''}
+
+    <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden mb-5">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Unified Salesperson Performance &amp; Travel Settlement</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Salesperson</th><th class="p-2.5 text-right">Days / KM</th><th class="p-2.5 text-right">Travel Money</th><th class="p-2.5 text-right">Visits</th><th class="p-2.5 text-right">Dispatched / Target</th><th class="p-2.5 text-right">Billed Rev</th><th class="p-2.5 text-right">Accounts Sync</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.emps.map((e, i) => {
+              const ms = db.meters.filter(m => m.emp === e.id);
+              const km = ms.reduce((s, m) => s + (m.night - m.morn), 0);
+              const travel = (e.allow === 'km' ? km * e.rate : 0) + e.fixed;
+              const vCnt = db.visits.filter(x => x.emp === e.id).length;
+              const bags = db.orders.filter(o => o.emp === e.id && o.stage === 'dispatched').reduce((s, o) => s + o.bags, 0);
+              const rev  = db.bills.filter(b => b.emp === e.id).reduce((s, b) => s + b.total, 0);
+              return `<tr>
+                <td class="p-2.5 font-medium">${E(e.name)} <span class="text-slate-400">(${E(e.id)})</span></td>
+                <td class="p-2.5 text-right tabular">${ms.length}d / ${km} km</td>
+                <td class="p-2.5 text-right font-semibold tabular">${inr(travel)}</td>
+                <td class="p-2.5 text-right tabular">${vCnt}</td>
+                <td class="p-2.5 text-right tabular">${bags} / ${e.target} bags</td>
+                <td class="p-2.5 text-right tabular text-emerald-700">${inr(rev)}</td>
+                <td class="p-2.5 text-right">${e.travelPosted ? badge('Posted to Accts', 'ok') : (canEdit && travel > 0 ? `<button onclick="postTravelToAccts(${i},${travel})" class="px-2 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[11px] font-medium">Post to Accounts</button>` : '-')}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Saved Meter Readings (Rule 12: Edit Requires Admin)</div>
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2 text-left">Date</th><th class="p-2 text-left">Salesperson</th><th class="p-2 text-right">Morn / Night</th><th class="p-2 text-right">KM</th><th class="p-2 text-right"></th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.meters.map((m, i) => `<tr><td class="p-2">${E(m.date)}</td><td class="p-2">${E(empName(m.emp))}</td><td class="p-2 text-right tabular">${m.morn} / ${m.night}</td><td class="p-2 text-right font-semibold tabular">${m.night - m.morn} km</td><td class="p-2 text-right">${canEdit ? `<button onclick="openMeterEdit(${i})" class="text-[#408dfb] hover:underline text-[11px]">Req Edit</button>` : ''}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="bg-white border border-[#e2e8f0] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">In-House Plant Attendance (Face Machine Auto-Sync)</div>
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2 text-left">Worker</th><th class="p-2 text-left">Date</th><th class="p-2 text-left">In / Out</th><th class="p-2 text-left">Status</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.inhouseAtt.map(a => `<tr><td class="p-2 font-medium">${E(a.worker)}</td><td class="p-2">${E(a.date)}</td><td class="p-2">${E(a.inTime)} – ${E(a.outTime)}</td><td class="p-2">${badge(a.status, 'ok')}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
+
+function addSales() {
+  const name = v('sName'), id = v('sId'), phone = v('sPh'), area = v('sArea'), senior = v('sSen'), target = +v('sTar');
+  if (!name || !id || !phone || !area || !target) return toast('Name, ID, phone, area and target are required.', 'bad');
+  if (db.emps.some(e => e.id === id)) return toast('Employee ID already exists.', 'bad');
+  db.emps.push({ id, name, phone, area, target, unit: 'bags', senior, allow: 'km', rate: 8, fixed: 0, travelPosted: false, docs: [] });
+  notify('CRM Handler', `New salesperson added by HR: ${name} (${id})`);
+  notify('Data Operator', `New salesperson added by HR: ${name} (${id})`);
+  addLog(`HR added salesperson ${name} (${id})`);
+  saveDB(); render(); toast(`Salesperson ${name} saved & synced.`);
+}
+function addMeter() {
+  const emp = v('mEmp'), date = v('mDate'), morn = +v('mMorn'), night = +v('mNight');
+  if (!date || !morn || !night || night < morn) return toast('Enter valid morning & night readings.', 'bad');
+  if (db.meters.some(m => m.emp === emp && m.date === date)) return toast('Reading already saved for this date. Use Req Edit.', 'bad');
+  db.meters.push({ emp, date, morn, night });
+  addLog(`Meter saved: ${empName(emp)} (${night - morn} km)`);
+  saveDB(); render(); toast(`Saved ${night - morn} km & marked attendance.`);
+}
+function addFixed() {
+  const e = db.emps.find(x => x.id === v('fEmp')), amt = +v('fAmt');
+  if (!e || amt <= 0) return toast('Enter valid amount.', 'bad');
+  e.fixed += amt; e.travelPosted = false;
+  addLog(`HR added ${inr(amt)} fixed allowance for ${e.name}`);
+  saveDB(); render(); toast(`Added ${inr(amt)} to ${e.name}.`);
+}
+function postTravelToAccts(i, amt) {
+  const e = db.emps[i];
+  const jv = postJournal(todayISO(), 'TRV-' + e.id, `Travel Allowance Settlement — ${e.name}`, [
+    { acc: '5200', dr: amt, cr: 0 }, { acc: '1020', dr: 0, cr: amt }
+  ]);
+  e.travelPosted = true;
+  addLog(`HR posted travel settlement for ${e.name} (${inr(amt)}) -> ${jv}`);
+  saveDB(); render(); toast(`Posted ${inr(amt)} to Accounting (${jv}).`);
+}
+function openMeterEdit(i) {
+  const m = db.meters[i];
+  openModal(`Request Meter Edit — ${empName(m.emp)} (${m.date})`, `
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="block text-[11px] text-slate-500 mb-1">New Morning</label><input id="nmM" type="number" value="${m.morn}" class="w-full px-2.5 py-1.5 border rounded text-xs" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">New Night</label><input id="nmN" type="number" value="${m.night}" class="w-full px-2.5 py-1.5 border rounded text-xs" /></div>
+    </div>
+  `, `<button onclick="closeModal()" class="px-3 py-1.5 bg-slate-100 rounded text-xs">Cancel</button>
+      <button onclick="sendMeterEdit(${i})" class="px-3 py-1.5 bg-[#408dfb] text-white rounded text-xs font-medium">Request Admin Approval</button>`);
+}
+function sendMeterEdit(i) {
+  const m = db.meters[i], nm = +v('nmM'), nn = +v('nmN');
+  if (!nm || !nn || nn < nm) return toast('Invalid readings.', 'bad');
+  db.approvals.push({ id: db.approvals.length + 1, type: 'meter', mi: i, party: `${empName(m.emp)} (${m.date})`, by: 'HR', reason: `Change ${m.morn}/${m.night} -> ${nm}/${nn}`, status: 'Pending', newMorn: nm, newNight: nn });
+  notify('Admin', `HR requested meter edit for ${empName(m.emp)} (${m.date})`);
+  saveDB(); closeModal(); render(); toast('Meter edit request sent to Admin.', 'info');
+}
+
+/* ---------- TERRITORY (MODULE 2) ---------- */
+VIEWS.territory = () => {
+  const cv = coverage();
+  return `
+    <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Territory Coverage: States &amp; Districts (Module 2)</h1></div>
+    <div class="grid grid-cols-2 gap-4 mb-5">
+      <div class="bg-white border rounded-lg p-4"><div class="text-xs text-slate-500">Districts Covered</div><div class="text-2xl font-bold text-emerald-600 mt-1">${cv.c} / ${cv.t}</div></div>
+      <div class="bg-white border rounded-lg p-4"><div class="text-xs text-slate-500">Uncovered Districts</div><div class="text-2xl font-bold text-rose-600 mt-1">${cv.t - cv.c}</div></div>
+    </div>
+    ${isRole('data') ? `
+    <div class="bg-white border rounded-lg p-4 mb-5">
+      <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Assign Salesperson to District</h3>
+      <div class="flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[160px]"><label class="block text-[11px] text-slate-500 mb-1">District</label><select id="tDist" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${districtOpts()}</select></div>
+        <div class="flex-1 min-w-[160px]"><label class="block text-[11px] text-slate-500 mb-1">Salesperson</label><select id="tEmp" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${empOpts()}</select></div>
+        <button onclick="assignDist()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Assign</button>
+      </div>
+    </div>` : ''}
+    <div class="bg-white border rounded-lg overflow-hidden">
+      <table class="w-full text-xs">
+        <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">State</th><th class="p-2.5 text-left">District</th><th class="p-2.5 text-left">Assigned Salesperson(s)</th><th class="p-2.5 text-left">Status</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          ${Object.entries(db.states).flatMap(([st, ds]) => ds.map(d => {
+            const arr = db.assign[d] || [];
+            return `<tr><td class="p-2.5 font-medium">${E(st)}</td><td class="p-2.5">${E(d)}</td><td class="p-2.5">${arr.map(empName).join(', ') || '-'}</td><td class="p-2.5">${arr.length ? badge('Covered', 'ok') : badge('Uncovered', 'bad')}</td></tr>`;
+          })).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+function assignDist() {
+  const d = v('tDist'), e = v('tEmp');
+  if (!db.assign[d]) db.assign[d] = [];
+  if (!db.assign[d].includes(e)) db.assign[d].push(e);
+  addLog(`Territory: ${d} assigned to ${empName(e)}`);
+  saveDB(); render(); toast(`${d} assigned to ${empName(e)}.`);
+}
+
+/* ---------- FIELD VISIT REPORTS (MODULE 3) ---------- */
+VIEWS.visits = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Daily Field Visit Reports (Module 3)</h1><p class="text-xs text-slate-500">CRM enters WhatsApp visit reports; expenses auto-post to Accounting &amp; leads convert to Distributors.</p></div>
+  ${isRole('crm') ? `
+  <div class="bg-white border rounded-lg p-4 mb-5">
+    <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Log Salesperson Visit</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3">
+      <div><label class="block text-[11px] text-slate-500 mb-1">Salesperson</label><select id="vEmp" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${empOpts()}</select></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Date</label><input id="vDate" type="date" value="${todayISO()}" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Party Visited</label><input id="vParty" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">District</label><select id="vDist" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${districtOpts()}</select></div>
+      <div class="sm:col-span-2"><label class="block text-[11px] text-slate-500 mb-1">Party Response</label><input id="vResp" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Sample / Expense (₹)</label><div class="flex gap-1"><select id="vSamp" class="px-2 py-1.5 text-xs border rounded bg-white"><option>Yes</option><option>No</option></select><input id="vExp" type="number" value="0" class="w-full px-2 py-1.5 text-xs border rounded" /></div></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Backup Party</label><input id="vBack" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+    </div>
+    <button onclick="addVisit()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save Visit &amp; Post Expense</button>
+  </div>` : ''}
+  <div class="bg-white border rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Salesperson</th><th class="p-2.5 text-left">Party &amp; District</th><th class="p-2.5 text-left">Response</th><th class="p-2.5 text-right">Expense</th><th class="p-2.5 text-left">Backup</th><th class="p-2.5 text-right">Handoff</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.visits.map((x, i) => `<tr>
+            <td class="p-2.5">${E(x.date)}</td><td class="p-2.5">${E(empName(x.emp))}</td>
+            <td class="p-2.5 font-medium">${E(x.party)} <span class="text-slate-400">(${E(x.district)})</span></td>
+            <td class="p-2.5">${E(x.resp)} ${x.sample === 'Yes' ? badge('Sample', 'info') : ''}</td>
+            <td class="p-2.5 text-right tabular">${inr(x.exp)} ${x.jvId ? `<div class="text-[10px] text-emerald-600">${E(x.jvId)}</div>` : ''}</td>
+            <td class="p-2.5">${E(x.backup)}</td>
+            <td class="p-2.5 text-right">${x.converted ? badge('Onboarded', 'ok') : `<button onclick="convertVisit(${i})" class="px-2 py-1 bg-blue-50 text-blue-700 rounded text-[11px] font-medium">Convert to Dist</button>`}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+`;
+function addVisit() {
+  const party = v('vParty'), exp = +v('vExp') || 0;
+  if (!party) return toast('Enter party name.', 'bad');
+  let jvId = '';
+  if (exp > 0) {
+    jvId = postJournal(v('vDate'), 'VST-EXP', `Field Visit Expense — ${party} (${empName(v('vEmp'))})`, [
+      { acc: '5050', dr: exp, cr: 0 }, { acc: '1010', dr: 0, cr: exp }
+    ]) || '';
+  }
+  db.visits.unshift({ date: v('vDate'), emp: v('vEmp'), party, district: v('vDist'), resp: v('vResp'), sample: v('vSamp'), exp, backup: v('vBack'), jvId, converted: false });
+  addLog(`Visit logged: ${party} by ${empName(v('vEmp'))}`);
+  saveDB(); render(); toast(`Visit saved${jvId ? ` & expense posted (${jvId})` : ''}.`);
+}
+function convertVisit(i) {
+  const x = db.visits[i]; x.converted = true;
+  prefillDist = { name: x.party, district: x.district, emp: x.emp };
+  notify('Data Operator', `CRM converted visited lead ${x.party} (${x.district}) for onboarding.`);
+  saveDB();
+  if (isRole('data')) nav('distributors');
+  else { render(); toast(`Sent ${x.party} to Data Operator for onboarding.`, 'info'); }
+}
+
+/* ---------- DISTRIBUTORS & JOB-WORK CLIENTS (MODULE 4) ---------- */
+VIEWS.distributors = () => {
+  const canEdit = isRole('data');
+  const list = db.dist.filter(d => partyTab === 'All' ? true : partyTab === 'Active' ? d.active : !d.active);
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div><h1 class="text-lg font-bold text-slate-800">Distributors &amp; Job-Work Clients (Module 4)</h1><p class="text-xs text-slate-500">Serial number &amp; document gate before billing. Click any party for 360° history.</p></div>
+      <div class="flex gap-1.5">${['All','Active','Deactivated'].map(t => `<button onclick="partyTab='${t}';render();" class="px-3 py-1 rounded text-xs font-medium ${partyTab === t ? 'bg-[#408dfb] text-white' : 'bg-white border text-slate-600'}">${t}</button>`).join('')}</div>
+    </div>
+
+    ${canEdit ? `
+    <div class="bg-white border rounded-lg p-4 mb-5">
+      <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Onboard New Party &amp; Generate Serial ${prefillDist ? `<span class="text-[#408dfb]">(From CRM Lead)</span>` : ''}</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3">
+        <div><label class="block text-[11px] text-slate-500 mb-1">Type</label><select id="dType" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white"><option>Distributor</option><option>Job-Work Client</option></select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Party Name</label><input id="dName" value="${E(prefillDist?.name || '')}" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">GSTIN</label><input id="dGst" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Phone</label><input id="dPh" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">State</label><select id="dSt" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${Object.keys(db.states).map(s => `<option>${E(s)}</option>`).join('')}</select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">District</label><select id="dDi" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${districtOpts()}</select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Salesperson</label><select id="dEm" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${empOpts()}</select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Credit Days (0=Adv)</label><input id="dCr" type="number" value="0" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">All Docs Collected?</label><select id="dDocs" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Cheque Type</label><select id="dCT" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white"><option>Shagun</option><option>Blank</option><option>None</option></select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Cheque #</label><input id="dCN" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Cheque Amt (₹)</label><input id="dCA" type="number" value="2100" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      </div>
+      <button onclick="addDist()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Create Party &amp; Generate Serial</button>
+    </div>` : ''}
+
+    <div class="bg-white border rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">Serial</th><th class="p-2.5 text-left">Party &amp; Location</th><th class="p-2.5 text-left">Salesperson</th><th class="p-2.5 text-left">Credit Days</th><th class="p-2.5 text-left">Billing Gate</th><th class="p-2.5 text-right">Actions</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(d => {
+              const idx = db.dist.indexOf(d);
+              const st = partyStatus(d);
+              return `<tr>
+                <td class="p-2.5 font-mono font-semibold text-[#408dfb]">${E(d.serial)}</td>
+                <td class="p-2.5"><div class="font-medium text-slate-800">${E(d.name)} ${badge(d.type, d.type === 'Job-Work Client' ? 'info' : 'gray')}</div><div class="text-[11px] text-slate-400">${E(d.state)} / ${E(d.district)} • ${E(d.phone)}</div></td>
+                <td class="p-2.5">${E(empName(d.emp))}<div class="text-[10px] text-slate-400">Sr: ${E(seniorOf(d.emp))}</div></td>
+                <td class="p-2.5">${canEdit ? `<input type="number" value="${d.credit}" onchange="updCredit(${idx},this.value)" class="w-16 px-2 py-1 border rounded text-xs" />` : d.credit + ' d'}</td>
+                <td class="p-2.5">${badge(st[0], st[1])}</td>
+                <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+                  <button onclick="viewParty360('${E(d.serial)}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-[11px] font-medium">360° History</button>
+                  ${canEdit ? `<button onclick="togglePartyActive(${idx})" class="px-2 py-1 bg-slate-50 border rounded text-[11px]">${d.active ? 'Deactivate' : 'Activate'}</button>` : ''}
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
+
+function addDist() {
+  const name = v('dName'), type = v('dType');
+  if (!name) return toast('Party name required.', 'bad');
+  const serial = (type === 'Job-Work Client' ? 'FC-JW-' : 'FC-DIST-') + String(db.dist.length + 1).padStart(4, '0');
+  const docsComplete = v('dDocs') === 'yes';
+  const ct = v('dCT');
+  db.dist.push({
+    serial, type, name, gst: v('dGst'), address: v('dDi'), phone: v('dPh'), state: v('dSt'), district: v('dDi'), emp: v('dEm'),
+    docs: docsComplete ? ['GST','PAN','KYC','T&C'] : [], docsComplete, credit: +v('dCr') || 0, active: true, civil: 'Good',
+    chq: ct === 'None' ? null : { type: ct, no: v('dCN') || 'CHQ-NEW', amt: ct === 'Shagun' ? (+v('dCA') || 0) : 0, status: 'Received' },
+    blocked: false, advance: 0, billOverride: false
+  });
+  prefillDist = null;
+  notify('Accountant', `New party ${name} (${serial}) created — ${docsComplete ? 'ready for billing' : 'docs missing'}.`);
+  addLog(`Party onboarded: ${name} (${serial})`);
+  saveDB(); render(); toast(`Created ${name} (${serial}).`);
+}
+function updCredit(i, val) { db.dist[i].credit = +val || 0; saveDB(); render(); toast('Credit days updated.'); }
+function togglePartyActive(i) { db.dist[i].active = !db.dist[i].active; saveDB(); render(); }
+
+function viewParty360(serial) {
+  const d = db.dist.find(x => x.serial === serial); if (!d) return;
+  const ords = db.orders.filter(o => o.serial === serial);
+  const bls  = db.bills.filter(b => b.serial === serial);
+  const vsts = db.visits.filter(x => x.party === d.name);
+  openModal(`360° Party Timeline — ${d.name} (${d.serial})`, `
+    <div class="space-y-4">
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-50 p-2.5 rounded"><div class="text-[11px] text-slate-400">Orders</div><div class="text-base font-bold">${ords.length}</div></div>
+        <div class="bg-slate-50 p-2.5 rounded"><div class="text-[11px] text-slate-400">Total Billed</div><div class="text-base font-bold text-emerald-700">${inr(bls.reduce((s, b) => s + b.total, 0))}</div></div>
+        <div class="bg-slate-50 p-2.5 rounded"><div class="text-[11px] text-slate-400">Advance Bal</div><div class="text-base font-bold text-blue-700">${inr(d.advance)}</div></div>
+      </div>
+      <div><h4 class="font-semibold mb-1">Orders</h4>${ords.map(o => `<div class="text-xs py-1 border-b">${E(o.id)} — ${E(o.product)} (${o.bags} bags) • ${badge(o.stage, 'info')}</div>`).join('') || '<div class="text-slate-400">No orders</div>'}</div>
+      <div><h4 class="font-semibold mb-1">GST Invoices</h4>${bls.map(b => `<div class="text-xs py-1 border-b flex justify-between"><span>${E(b.no)} (${E(b.date)})</span><span class="font-semibold">${inr(b.total)} (${E(b.status)})</span></div>`).join('') || '<div class="text-slate-400">No invoices</div>'}</div>
+      <div><h4 class="font-semibold mb-1">CRM Visits</h4>${vsts.map(x => `<div class="text-xs py-1 border-b">${E(x.date)} by ${E(empName(x.emp))}: ${E(x.resp)}</div>`).join('') || '<div class="text-slate-400">No visits</div>'}</div>
+    </div>
+  `);
+}
+
+/* ---------- PRODUCT MASTER (DATA OP) ---------- */
+VIEWS.products = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Finished-Goods Product Master (Module 9)</h1><p class="text-xs text-slate-500">Data Operator creates product names; Admin enters formulations.</p></div>
+  ${isRole('data') ? `
+  <div class="bg-white border rounded-lg p-4 mb-5">
+    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-3">
+      <div><label class="block text-[11px] text-slate-500 mb-1">Product Name</label><input id="pmName" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Type</label><select id="pmType" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white"><option>Own-Brand</option><option>Job-Work</option></select></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">HSN Code</label><input id="pmHsn" value="28151110" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Rate / Bag (₹)</label><input id="pmRate" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">GST %</label><input id="pmGst" type="number" value="18" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+    </div>
+    <button onclick="addProduct()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Create Product</button>
+  </div>` : ''}
+  <div class="bg-white border rounded-lg overflow-hidden">
+    <table class="w-full text-xs">
+      <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">Product Name</th><th class="p-2.5 text-left">Type</th><th class="p-2.5 text-left">HSN</th><th class="p-2.5 text-right">Rate / Bag</th><th class="p-2.5 text-right">GST %</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        ${db.products.map(p => `<tr><td class="p-2.5 font-medium">${E(p.name)}</td><td class="p-2.5">${badge(p.type, p.type === 'Job-Work' ? 'info' : 'gray')}</td><td class="p-2.5 font-mono">${E(p.hsn)}</td><td class="p-2.5 text-right tabular">${inr(p.rate)}</td><td class="p-2.5 text-right tabular">${p.gst}%</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+`;
+function addProduct() {
+  const name = v('pmName'), hsn = v('pmHsn'), rate = +v('pmRate'), gst = +v('pmGst') || 18, type = v('pmType');
+  if (!name || !hsn || !rate) return toast('Name, HSN, and rate required.', 'bad');
+  db.products.push({ name, category: 'General', type, hsn, rate, gst, weight: 25 });
+  db.fgInHouse[name] = 0; db.fgAcct[name] = 0;
+  notify('Admin', `New product created by Data Op: ${name}. Please add formulation.`);
+  addLog(`Product created: ${name} (HSN ${hsn})`);
+  saveDB(); render(); toast(`Product ${name} synced across all modules.`);
+}
+
+/* ============================================================================
+   9. OPERATIONS & PLANT (ORDERS, LOGISTICS, JOB-WORK SHORTAGES)
+   ============================================================================ */
+VIEWS.orders = () => {
+  const isP = isRole('prod');
+  const stageMeta = { entered: ['Truck Pending','warn'], truck: ['Truck Confirmed','info'], scheduled: ['Scheduled','info'], dispatched: ['Dispatched','ok'] };
+  return `
+    <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Orders, Scheduling &amp; Dispatch (Module 7)</h1><p class="text-xs text-slate-500">Single WhatsApp order entry notifies Logistics, CRM &amp; Data Op. Tracks order-to-dispatch hours.</p></div>
+    ${isP ? `
+    <div class="bg-white border rounded-lg p-4 mb-5">
+      <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Enter Order from WhatsApp Group</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3">
+        <div><label class="block text-[11px] text-slate-500 mb-1">Distributor / Client</label><select id="oParty" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${db.dist.map(d => `<option value="${E(d.serial)}">${E(d.name)} (${E(d.district)})</option>`).join('')}</select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Product</label><select id="oProd" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${productOpts()}</select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Bags (25kg)</label><input id="oBags" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <div><label class="block text-[11px] text-slate-500 mb-1">Send-By Date</label><input id="oSend" type="date" value="${todayISO()}" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+      </div>
+      <button onclick="addOrder()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save Order &amp; Notify Team</button>
+    </div>` : ''}
+    <div class="bg-white border rounded-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">Order</th><th class="p-2.5 text-left">Party &amp; Salesperson</th><th class="p-2.5 text-left">Product / Bags</th><th class="p-2.5 text-left">Send By</th><th class="p-2.5 text-left">Stage</th><th class="p-2.5 text-left">Truck</th><th class="p-2.5 text-right">Hrs to Dispatch</th><th class="p-2.5 text-right">Action</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.orders.map((o, i) => {
+              const sm = stageMeta[o.stage];
+              let act = '';
+              if (isP && o.stage === 'truck') act = `<button onclick="scheduleOrder(${i})" class="px-2 py-1 bg-blue-50 text-blue-700 rounded text-[11px] font-medium">Schedule</button>`;
+              if (isP && o.stage === 'scheduled') act = `<button onclick="dispatchOrder(${i})" class="px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-medium">Dispatch</button>`;
+              return `<tr>
+                <td class="p-2.5 font-semibold text-[#408dfb]">${E(o.id)}<div class="text-[10px] text-slate-400 font-normal">${fmtDT(o.arrived)}</div></td>
+                <td class="p-2.5"><div class="font-medium">${E(o.party)}</div><div class="text-[11px] text-slate-400">${E(empName(o.emp))} • ${E(o.district)}</div></td>
+                <td class="p-2.5">${E(o.product)} <b>(${o.bags} bags)</b></td>
+                <td class="p-2.5">${E(o.sendBy)}</td>
+                <td class="p-2.5">${badge(sm[0], sm[1])} ${o.billed ? badge('Billed', 'ok') : ''}</td>
+                <td class="p-2.5">${o.truck ? `${E(o.truck.tr)} (${inr(o.truck.rate)})` : '-'}</td>
+                <td class="p-2.5 text-right tabular">${o.dispatched ? hrsBetween(o.arrived, o.dispatched) + ' h' : '-'}</td>
+                <td class="p-2.5 text-right">${act}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
+
+function addOrder() {
+  const d = db.dist.find(x => x.serial === v('oParty')), bags = +v('oBags'), prod = v('oProd'), sendBy = v('oSend');
+  if (!d || !bags || !sendBy) return toast('Party, bags & send-by date required.', 'bad');
+  const id = 'ORD-' + (1000 + db.orders.length + 1);
+  const o = { id, arrived: Date.now(), enteredAt: Date.now(), serial: d.serial, emp: d.emp, party: d.name, district: d.district, product: prod, bags, sendBy, stage: 'entered', billed: false, sched: '', truckAt: null, truck: null, dispatched: null };
+  db.orders.unshift(o);
+  const prev = lastTrip(d.district);
+  const tons = (bags * 25 / 1000).toFixed(2);
+  notify('Logistics Operator', `${id}: ${tons}t to ${d.district}. ${prev ? `Last: ${inr(prev.rate)} (${prev.tr}, ${prev.ph})` : 'First trip.'}`);
+  notify('CRM Handler', `${id} entered for ${d.name}`);
+  notify('Data Operator', `${id} entered for ${d.name}`);
+  addLog(`Order ${id} entered for ${d.name} (${bags} bags ${prod})`);
+  saveDB(); render(); toast(`${id} saved. Logistics, CRM & Data Op notified.`);
+}
+function scheduleOrder(i) {
+  db.orders[i].stage = 'scheduled'; db.orders[i].sched = todayISO() + ' 15:00';
+  addLog(`${db.orders[i].id} scheduled for production.`);
+  saveDB(); render(); toast(`${db.orders[i].id} scheduled.`);
+}
+function dispatchOrder(i) {
+  const o = db.orders[i];
+  const have = db.fgInHouse[o.product] || 0;
+  if (have < o.bags) return toast(`Insufficient In-House FG: have ${have} bags, need ${o.bags}.`, 'bad');
+  db.fgInHouse[o.product] = have - o.bags;
+  o.stage = 'dispatched'; o.dispatched = Date.now();
+  notify('CRM Handler', `${o.id} dispatched to ${o.party} (${hrsBetween(o.arrived, o.dispatched)} h).`);
+  notify('Accountant', `${o.id} dispatched to ${o.party} — ready for GST invoicing.`);
+  addLog(`${o.id} dispatched in ${hrsBetween(o.arrived, o.dispatched)} h.`);
+  saveDB(); render(); toast(`${o.id} dispatched & queued for Accountant.`);
+}
+
+/* ---------- LOGISTICS & TRANSPORT (MODULE 8) ---------- */
+VIEWS.logistics = () => {
+  const pending = db.orders.map((o, i) => [o, i]).filter(([o]) => o.stage === 'entered');
+  const counts = {};
+  db.truckHist.forEach(t => { counts[t.tr] = (counts[t.tr] || 0) + 1; });
+  const topTr = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} (${n})`).join(', ');
+
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div><h1 class="text-lg font-bold text-slate-800">Logistics &amp; Transport (Module 8)</h1><p class="text-xs text-slate-500">Customer-order trucks &amp; company in-house shipments kept separate (Rule 5).</p></div>
+      <div class="flex gap-1.5">
+        <button onclick="logiTab='customer';render();" class="px-3 py-1.5 rounded text-xs font-medium ${logiTab === 'customer' ? 'bg-[#408dfb] text-white' : 'bg-white border text-slate-600'}">Customer Order Trucks</button>
+        <button onclick="logiTab='company';render();" class="px-3 py-1.5 rounded text-xs font-medium ${logiTab === 'company' ? 'bg-[#408dfb] text-white' : 'bg-white border text-slate-600'}">In-House Company Shipments</button>
+      </div>
+    </div>
+
+    ${logiTab === 'customer' ? `
+      ${pending.map(([o, i]) => {
+        const prev = lastTrip(o.district);
+        const tons = (o.bags * 25 / 1000).toFixed(2);
+        return `<div class="bg-white border border-blue-200 rounded-lg p-4 mb-4">
+          <div class="flex justify-between items-start mb-2">
+            <div><span class="font-bold text-sm text-[#408dfb]">${E(o.id)}</span> — <b>${E(o.party)}</b> (${E(o.district)}) • ${o.bags} bags (${tons} t)</div>
+            <div class="text-xs text-slate-500">Send by: ${E(o.sendBy)}</div>
+          </div>
+          <div class="text-xs text-slate-500 mb-3">${prev ? `Last trip to ${E(o.district)}: <b>${inr(prev.rate)}</b> via ${E(prev.tr)} (${E(prev.ph)}) on ${E(prev.date)}` : 'First trip to this location.'}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+            <div><label class="block text-[11px] text-slate-500 mb-1">Transporter</label><input id="tr${i}" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+            <div><label class="block text-[11px] text-slate-500 mb-1">Phone</label><input id="tp${i}" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+            <div><label class="block text-[11px] text-slate-500 mb-1">Rate (₹)</label><input id="tt${i}" type="number" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+            <div><label class="block text-[11px] text-slate-500 mb-1">Rate Change Reason</label><input id="trs${i}" placeholder="If rate differs" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+            <button onclick="confirmTruck(${i})" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Confirm Truck</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="bg-white border rounded-lg p-4 mb-4 text-xs text-slate-400">No orders waiting for a truck.</div>'}
+
+      <div class="bg-white border rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b flex justify-between items-center text-xs">
+          <span class="font-semibold uppercase text-slate-600">Customer Truck History</span>
+          <span class="text-slate-500">Top Transporters: <b>${E(topTr || 'None')}</b></span>
+        </div>
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Location</th><th class="p-2.5 text-left">Order / Party</th><th class="p-2.5 text-left">Transporter</th><th class="p-2.5 text-right">Rate</th><th class="p-2.5 text-left">Reason</th><th class="p-2.5 text-right">Confirm Hrs</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.truckHist.map(t => `<tr><td class="p-2.5 font-medium">${E(t.loc)}</td><td class="p-2.5">${E(t.orderId)} • ${E(t.party)}</td><td class="p-2.5">${E(t.tr)} (${E(t.ph)})</td><td class="p-2.5 text-right font-semibold tabular">${inr(t.rate)}</td><td class="p-2.5">${E(t.reason || '-')}</td><td class="p-2.5 text-right tabular">${t.confirmHrs} h</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : `
+      <div class="bg-white border rounded-lg p-4 mb-4">
+        <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Log In-House Company Shipment (Auto-Posts Freight Journal)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+          <div><label class="block text-[11px] text-slate-500 mb-1">Material</label><input id="ctMat" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Route</label><input id="ctRoute" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Vehicle</label><input id="ctVeh" class="w-full px-2 py-1.5 text-xs border rounded" /></div>
+          <div><label class="block text-[11px] text-slate-500 mb-1">Freight (₹) &amp; Paid?</label><div class="flex gap-1"><input id="ctRate" type="number" class="w-full px-2 py-1.5 text-xs border rounded" /><select id="ctPaid" class="px-2 py-1.5 text-xs border rounded bg-white"><option value="yes">Paid</option><option value="no">Due</option></select></div></div>
+          <button onclick="addCompanyTruck()" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save &amp; Post JV</button>
+        </div>
+      </div>
+      <div class="bg-white border rounded-lg overflow-hidden">
+        <table class="w-full text-xs">
+          <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">ID</th><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Material &amp; Route</th><th class="p-2.5 text-left">Vehicle</th><th class="p-2.5 text-right">Freight</th><th class="p-2.5 text-left">Payment</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.companyTrucks.map(c => `<tr><td class="p-2.5 font-mono">${E(c.id)}</td><td class="p-2.5">${E(c.date)}</td><td class="p-2.5 font-medium">${E(c.material)} <span class="text-slate-400">(${E(c.route)})</span></td><td class="p-2.5">${E(c.vehicle)}</td><td class="p-2.5 text-right tabular">${inr(c.rate)}</td><td class="p-2.5">${c.paid ? badge('Paid', 'ok') : badge('Payable', 'warn')} ${c.jvId ? `<span class="text-[10px] text-slate-400">${E(c.jvId)}</span>` : ''}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+};
+
+function confirmTruck(i) {
+  const o = db.orders[i];
+  const tr = v('tr' + i), ph = v('tp' + i), rate = +v('tt' + i), reason = v('trs' + i);
+  if (!tr || !rate) return toast('Transporter and rate are required.', 'bad');
+  const prev = lastTrip(o.district);
+  const differs = prev && prev.rate !== rate;
+  if (differs && !reason) return toast(`Rate differs from last trip (${inr(prev.rate)}). Enter reason.`, 'bad');
+  const tons = +((o.bags * 25) / 1000).toFixed(2);
+  o.truck = { tr, ph, tons, rate, date: todayISO(), reason, agreed: 'Yes' };
+  o.truckAt = Date.now(); o.stage = 'truck';
+  db.truckHist.push({ loc: o.district, orderId: o.id, party: o.party, tr, ph, tons, rate, date: todayISO(), reason, agreed: 'Yes', confirmHrs: +hrsBetween(o.enteredAt || o.arrived, o.truckAt) });
+  notify('Production Manager', `${o.id} truck confirmed: ${tr}, ${inr(rate)}. Ready to schedule.`);
+  if (differs) notify('Data Operator', `Rate change on ${o.id}: ${inr(prev.rate)} -> ${inr(rate)}. Reason: ${reason}`);
+  addLog(`Truck confirmed for ${o.id} (${tr}, ${inr(rate)})`);
+  saveDB(); render(); toast(`Truck confirmed for ${o.id}.`);
+}
+function addCompanyTruck() {
+  const mat = v('ctMat'), route = v('ctRoute'), veh = v('ctVeh'), rate = +v('ctRate'), paid = v('ctPaid') === 'yes';
+  if (!mat || !route || !veh || !rate) return toast('All fields required.', 'bad');
+  const id = 'CT-' + String(db.companyTrucks.length + 1).padStart(2, '0');
+  const jvId = postJournal(todayISO(), id, `In-House Freight (${mat} — ${route})`, [
+    { acc: '5100', dr: rate, cr: 0 }, { acc: paid ? '1020' : '2010', dr: 0, cr: rate }
+  ]) || '';
+  db.companyTrucks.unshift({ id, date: todayISO(), material: mat, route, vehicle: veh, rate, paid, paidDate: paid ? todayISO() : '', jvId });
+  addLog(`In-house shipment ${id} posted (${jvId})`);
+  saveDB(); render(); toast(`Shipment recorded & posted (${jvId}).`);
+}
+
+/* ---------- JOB-WORK SHORTAGES (CRM HANDLER) ---------- */
+VIEWS.jwshort = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Job-Work Client Material Shortages (Module 12)</h1><p class="text-xs text-slate-500">CRM Handler informs job-work clients when their raw material or packaging runs short.</p></div>
+  <div class="bg-white border rounded-lg overflow-hidden">
+    <table class="w-full text-xs">
+      <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">ID</th><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Job-Work Client</th><th class="p-2.5 text-left">Short Material</th><th class="p-2.5 text-right">Short Qty</th><th class="p-2.5 text-left">Status</th><th class="p-2.5 text-right">Action</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        ${db.jwShortages.map((j, i) => `<tr><td class="p-2.5 font-mono">${E(j.id)}</td><td class="p-2.5">${E(j.date)}</td><td class="p-2.5 font-medium">${E(j.client)}</td><td class="p-2.5">${E(j.item)}</td><td class="p-2.5 text-right font-semibold text-rose-600 tabular">${j.shortQty}</td><td class="p-2.5">${badge(j.status, j.status === 'Client Informed' ? 'ok' : 'warn')}</td><td class="p-2.5 text-right">${j.status === 'Open' ? `<button onclick="informJW(${i})" class="px-2 py-1 bg-[#408dfb] text-white rounded text-[11px]">Mark Client Informed</button>` : '-'}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+`;
+function informJW(i) {
+  db.jwShortages[i].status = 'Client Informed';
+  addLog(`CRM informed ${db.jwShortages[i].client} about ${db.jwShortages[i].item} shortage.`);
+  saveDB(); render(); toast('Marked client informed.');
+}
+
+/* ============================================================================
+   10. PROCUREMENT & STOCK (INVENTORY, PURCHASE, CAPACITY)
+   ============================================================================ */
+VIEWS.inventory = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Inventory &amp; Plant Stock (Modules 9 &amp; 12)</h1><p class="text-xs text-slate-500">Dual Finished Goods tracking (In-House at Dispatch vs Accounting at Billing) + separate Job-Work Client stock.</p></div>
+  <div class="bg-white border rounded-lg overflow-hidden mb-5">
+    <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Company Raw Material Master (Plant-Wise)</div>
+    <table class="w-full text-xs">
+      <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Item</th><th class="p-2.5 text-left">Plant</th><th class="p-2.5 text-right">Stock</th><th class="p-2.5 text-right">Min Level</th><th class="p-2.5 text-left">Status</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        ${db.rms.map(r => `<tr><td class="p-2.5 font-medium">${E(r.name)} <span class="text-slate-400">(${E(r.category)})</span></td><td class="p-2.5">${E(r.plant)}</td><td class="p-2.5 text-right font-semibold tabular">${r.stock} ${E(r.unit)}</td><td class="p-2.5 text-right tabular">${r.min} ${E(r.unit)}</td><td class="p-2.5">${r.stock < r.min ? badge('Below Min', 'bad') : badge('OK', 'ok')}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+    <div class="bg-white border rounded-lg overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Finished Goods (In-House vs Accounting)</div>
+      <table class="w-full text-xs">
+        <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Product</th><th class="p-2.5 text-right">In-House (Dispatch)</th><th class="p-2.5 text-right">Accounting (Billed)</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.products.map(p => `<tr><td class="p-2.5 font-medium">${E(p.name)}</td><td class="p-2.5 text-right font-semibold tabular">${db.fgInHouse[p.name] || 0} bags</td><td class="p-2.5 text-right tabular text-slate-600">${db.fgAcct[p.name] || 0} bags</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="bg-white border rounded-lg overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Job-Work Client Stock (Kept Separate)</div>
+      <table class="w-full text-xs">
+        <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Client</th><th class="p-2.5 text-left">Material / Packaging</th><th class="p-2.5 text-right">Stock</th><th class="p-2.5 text-left">Status</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.jobStock.map(j => `<tr><td class="p-2.5 font-medium">${E(j.client)}</td><td class="p-2.5">${E(j.item)}</td><td class="p-2.5 text-right font-semibold tabular">${j.stock} ${E(j.unit)}</td><td class="p-2.5">${j.stock < j.min ? badge('Low', 'bad') : badge('OK', 'ok')}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+`;
+
+VIEWS.purchase = () => {
+  const isPurch = isRole('purch');
+  const lowRMs = db.rms.map((r, i) => [r, i]).filter(([r]) => r.stock < r.min);
+  return `
+    <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Daily Production, Suppliers &amp; Purchase Planning (Modules 9 &amp; 10)</h1></div>
+
+    ${isPurch ? `
+    <div class="bg-white border rounded-lg p-4 mb-5">
+      <h3 class="text-xs font-semibold uppercase text-slate-500 mb-3">Daily Production Entry (Auto-Deducts RM per Formulation)</h3>
+      <div class="flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[180px]"><label class="block text-[11px] text-slate-500 mb-1">Product</label><select id="pProd" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${productOpts()}</select></div>
+        <div class="w-36"><label class="block text-[11px] text-slate-500 mb-1">Bags Produced</label><input id="pBags" type="number" class="w-full px-2.5 py-1.5 text-xs border rounded" /></div>
+        <button onclick="addProd()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Record Production</button>
+      </div>
+    </div>` : ''}
+
+    ${lowRMs.map(([r, i]) => `
+      <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-4 mb-4">
+        <div class="text-xs font-bold text-amber-900 mb-1">Below Minimum Alert: ${E(r.name)} (${r.stock} ${E(r.unit)} &lt; Min ${r.min})</div>
+        <pre class="bg-white border border-amber-200 rounded p-2.5 text-[11px] text-slate-700 whitespace-pre-wrap mb-3 font-sans">To: ${E(r.supplier)}
+Subject: Purchase Order Request — ${E(r.name)}
+Please supply ${r.minOrder} ${E(r.unit)} of ${E(r.name)} at ₹${r.rate}/${E(r.unit)}.
+Regards, Purchase Dept, Fasten Chemicals</pre>
+        ${isPurch ? `<div class="flex gap-2 items-center"><input id="arr${i}" type="date" value="${todayISO()}" class="px-2.5 py-1.5 text-xs border rounded bg-white" /><button onclick="placePO(${i})" class="px-3 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Mark PO Placed</button></div>` : ''}
+      </div>
+    `).join('')}
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-white border rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Incoming Raw Material (GRN Auto-Posts 18% Input GST)</div>
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2 text-left">Item</th><th class="p-2 text-right">Qty</th><th class="p-2 text-left">Arrival</th><th class="p-2 text-left">Status</th><th class="p-2 text-right"></th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.incoming.map((x, i) => `<tr><td class="p-2 font-medium">${E(rmName(x.rm))}<div class="text-[10px] text-slate-400">${E(x.supplier)}</div></td><td class="p-2 text-right tabular">${x.qty}</td><td class="p-2">${E(x.arrival)}</td><td class="p-2">${badge(x.status, x.status === 'Received' ? 'ok' : 'info')}</td><td class="p-2 text-right">${isPurch && x.status === 'In Transit' ? `<button onclick="recvInc(${i})" class="px-2 py-1 bg-emerald-600 text-white rounded text-[11px]">Receive (GRN)</button>` : ''}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="bg-white border rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Production RM Requirements</div>
+        <table class="w-full text-xs">
+          <thead><tr class="border-b text-slate-500"><th class="p-2 text-left">Raw Material</th><th class="p-2 text-right">Short Qty</th><th class="p-2 text-left">Status</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.rmReq.map(q => `<tr><td class="p-2 font-medium">${E(rmName(q.rm))}</td><td class="p-2 text-right tabular text-rose-600">${q.qty}</td><td class="p-2">${badge(q.status, 'warn')}</td></tr>`).join('') || '<tr><td colspan="3" class="p-4 text-center text-slate-400">No open RM requirements.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
+
+function addProd() {
+  const p = v('pProd'), bags = +v('pBags'); if (!p || bags <= 0) return toast('Enter bags produced.', 'bad');
+  const ls = db.formulas[p] || [];
+  for (const l of ls) {
+    if (l.src === 'Client') {
+      const js = db.jobStock.find(x => x.rm === l.rm);
+      if (!js || js.stock < l.qty * bags) {
+        const shortQty = (l.qty * bags) - (js ? js.stock : 0);
+        db.jwShortages.unshift({ id: 'JWS-' + (db.jwShortages.length + 1), date: todayISO(), client: js ? js.client : 'Job-Work Client', item: rmName(l.rm), shortQty, status: 'Open' });
+        notify('CRM Handler', `Client RM short for ${p}: ${rmName(l.rm)} short by ${shortQty}.`);
+        saveDB(); render(); return toast('Client RM short — CRM Handler notified.', 'bad');
+      }
+    } else if ((rmById(l.rm)?.stock || 0) < l.qty * bags) {
+      return toast(`Insufficient ${rmName(l.rm)} in company stock.`, 'bad');
+    }
+  }
+  ls.forEach(l => {
+    if (l.src === 'Client') db.jobStock.find(x => x.rm === l.rm).stock -= l.qty * bags;
+    else rmById(l.rm).stock -= l.qty * bags;
+  });
+  db.fgInHouse[p] = (db.fgInHouse[p] || 0) + bags;
+  db.fgAcct[p]    = (db.fgAcct[p] || 0) + bags;
+  db.rms.forEach(r => { if (r.stock < r.min) notify('Purchase Manager', `Below min: ${r.name} at ${r.stock} ${r.unit}. PO mail ready.`); });
+  addLog(`Production: ${bags} bags of ${p}. RMs deducted per formulation.`);
+  saveDB(); render(); toast(`Recorded ${bags} bags of ${p} & deducted raw materials.`);
+}
+
+function placePO(i) {
+  const r = db.rms[i], arr = v('arr' + i) || todayISO();
+  db.incoming.unshift({ id: 'INC-' + (db.incoming.length + 1), rm: r.id, qty: r.minOrder, arrival: arr, supplier: r.supplier, status: 'In Transit' });
+  addLog(`PO placed for ${r.name} (${r.minOrder} ${r.unit}), arrival ${arr}`);
+  saveDB(); render(); toast(`PO placed for ${r.name}.`);
+}
+
+function recvInc(i) {
+  const inc = db.incoming[i]; inc.status = 'Received';
+  const r = rmById(inc.rm);
+  if (r) {
+    r.stock += inc.qty;
+    const base = +(inc.qty * r.rate).toFixed(2);
+    const gst  = +(base * 0.18).toFixed(2);
+    const sup  = db.suppliers.find(s => s.rm === r.id);
+    const jv = postJournal(todayISO(), inc.id, `GRN & Purchase Bill — ${r.name} (${inc.qty} ${r.unit})`, [
+      { acc: '1200', dr: base, cr: 0 }, { acc: '1300', dr: gst, cr: 0 }, { acc: '2010', dr: 0, cr: +(base + gst).toFixed(2) }
+    ], sup ? sup.id : '');
+    addLog(`GRN ${inc.id}: +${inc.qty} ${r.unit} ${r.name} & posted to Accounts (${jv})`);
+  }
+  saveDB(); render(); toast('GRN received, stock added & supplier bill posted with 18% Input GST.');
+}
+
+/* ---------- CAPACITY CALCULATOR (MODULE 11) ---------- */
+VIEWS.capacity = () => {
+  const prods = Object.keys(db.formulas);
+  const cap = p => {
+    const ls = db.formulas[p] || [];
+    if (!ls.length) return { bags: 0, lim: '-' };
+    let best = Infinity, lim = '';
+    ls.forEach(l => {
+      const stk = l.src === 'Client' ? (db.jobStock.find(x => x.rm === l.rm)?.stock || 0) : (rmById(l.rm)?.stock || 0);
+      const b = Math.floor(stk / l.qty);
+      if (b < best) { best = b; lim = `${rmName(l.rm)} (${l.src})`; }
+    });
+    return { bags: best, lim };
+  };
+  const use = {};
+  prods.forEach(p => {
+    const b = +db.plan[p] || 0;
+    (db.formulas[p] || []).forEach(l => { if (l.src !== 'Client') use[l.rm] = (use[l.rm] || 0) + l.qty * b; });
+  });
+
+  return `
+    <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Manufacturing Capacity Calculator (Module 11)</h1><p class="text-xs text-slate-500">Computes maximum bags possible from stock &amp; simulates shared raw material allocation.</p></div>
+    <div class="bg-white border rounded-lg overflow-hidden mb-5">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Product-Wise Capacity &amp; Multi-Product Plan</div>
+      <table class="w-full text-xs">
+        <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Product</th><th class="p-2.5 text-right">Max Bags Now</th><th class="p-2.5 text-left">Limiting Raw Material</th><th class="p-2.5 text-right">Planned Bags</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          ${prods.map((p, idx) => {
+            const c = cap(p);
+            return `<tr><td class="p-2.5 font-medium">${E(p)}</td><td class="p-2.5 text-right font-bold text-[#408dfb] tabular">${c.bags} bags</td><td class="p-2.5">${E(c.lim)}</td><td class="p-2.5 text-right"><input type="number" min="0" value="${db.plan[p] || ''}" onchange="setPlan(${idx},this.value)" class="w-24 px-2 py-1 border rounded text-right tabular" placeholder="0" /></td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="bg-white border rounded-lg overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b text-xs font-semibold uppercase text-slate-600">Shared Raw Material Impact Check</div>
+      <table class="w-full text-xs">
+        <thead><tr class="border-b text-slate-500"><th class="p-2.5 text-left">Raw Material</th><th class="p-2.5 text-right">In Stock</th><th class="p-2.5 text-right">Used by Plan</th><th class="p-2.5 text-right">Remaining</th><th class="p-2.5 text-left">Status</th><th class="p-2.5 text-right">Action</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          ${db.rms.map(r => {
+            const u = use[r.id] || 0, left = r.stock - u;
+            return `<tr><td class="p-2.5 font-medium">${E(r.name)}</td><td class="p-2.5 text-right tabular">${r.stock}</td><td class="p-2.5 text-right tabular">${u}</td><td class="p-2.5 text-right font-semibold tabular">${left}</td><td class="p-2.5">${left < 0 ? badge('Short by ' + (-left), 'bad') : left < r.min ? badge('Below Min', 'warn') : badge('OK', 'ok')}</td><td class="p-2.5 text-right">${left < 0 ? `<button onclick="sendRMReq('${r.id}',${-left})" class="px-2 py-1 bg-[#408dfb] text-white rounded text-[11px]">Send Req to Purchase</button>` : ''}</td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+};
+function setPlan(idx, val) { db.plan[Object.keys(db.formulas)[idx]] = +val || 0; saveDB(); render(); }
+function sendRMReq(rm, qty) {
+  db.rmReq.unshift({ rm, qty, by: 'Production Manager', status: 'Open' });
+  notify('Purchase Manager', `RM Requirement from Production: ${rmName(rm)} short by ${qty}`);
+  addLog(`Production requested ${qty} of ${rmName(rm)}`);
+  saveDB(); render(); toast('RM requirement sent to Purchase Manager.');
+}
+
+/* ============================================================================
+   11. ADMINISTRATION (FORMULATIONS, APPROVALS, USERS, NOTIFICATIONS)
+   ============================================================================ */
+VIEWS.formulas = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Product Formulations (Admin Only — Rule 14)</h1><p class="text-xs text-slate-500">Only Admin can view or edit formulations. Other roles see only stock deductions and capacity results.</p></div>
+  <div class="bg-white border rounded-lg p-4 mb-5">
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+      <div><label class="block text-[11px] text-slate-500 mb-1">Product</label><select id="fmP" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${productOpts()}</select></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Raw Material</label><select id="fmR" class="w-full px-2.5 py-1.5 text-xs border rounded bg-white">${db.rms.map(r => `<option value="${r.id}">${E(r.name)} (${E(r.unit)})</option>`).join('')}</select></div>
+      <div><label class="block text-[11px] text-slate-500 mb-1">Qty / Bag &amp; Source</label><div class="flex gap-1"><input id="fmQ" type="number" step="any" class="w-full px-2 py-1.5 text-xs border rounded" /><select id="fmS" class="px-2 py-1.5 text-xs border rounded bg-white"><option>Company</option><option>Client</option></select></div></div>
+      <button onclick="saveFormula()" class="px-4 py-1.5 bg-[#408dfb] text-white text-xs font-medium rounded-md">Save Line</button>
+    </div>
+  </div>
+  <div class="bg-white border rounded-lg overflow-hidden">
+    <table class="w-full text-xs">
+      <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">Product</th><th class="p-2.5 text-left">Formulation (Per 25kg Bag)</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        ${Object.entries(db.formulas).map(([p, ls]) => `<tr><td class="p-2.5 font-semibold">${E(p)}</td><td class="p-2.5">${ls.map(l => `${E(rmName(l.rm))}: <b>${l.qty}</b> ${badge(l.src, l.src === 'Client' ? 'info' : 'gray')}`).join(' &nbsp;•&nbsp; ')}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+`;
+function saveFormula() {
+  const p = v('fmP'), rm = v('fmR'), qty = +v('fmQ'), src = v('fmS');
+  if (!p || !qty) return toast('Enter quantity.', 'bad');
+  const ls = db.formulas[p] || (db.formulas[p] = []);
+  const ex = ls.find(l => l.rm === rm);
+  if (ex) { ex.qty = qty; ex.src = src; } else ls.push({ rm, qty, src });
+  addLog(`Admin updated formulation for ${p}`);
+  saveDB(); render(); toast(`Formulation updated for ${p}.`);
+}
+
+VIEWS.approvals = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Admin Exception Approvals</h1><p class="text-xs text-slate-500">Only Admin approves bills without documents, bounced-cheque overrides, credit notes, and saved meter edits.</p></div>
+  <div class="bg-white border rounded-lg overflow-hidden">
+    <table class="w-full text-xs">
+      <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">Type</th><th class="p-2.5 text-left">Party / Item</th><th class="p-2.5 text-left">Requested By</th><th class="p-2.5 text-left">Reason</th><th class="p-2.5 text-left">Status</th><th class="p-2.5 text-right">Decision</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        ${db.approvals.map((a, i) => `<tr>
+          <td class="p-2.5 font-medium">${E(APP_LABEL[a.type])}</td><td class="p-2.5">${E(a.party)}</td><td class="p-2.5">${E(a.by)}</td><td class="p-2.5">${E(a.reason)}</td>
+          <td class="p-2.5">${badge(a.status, a.status === 'Approved' ? 'ok' : a.status === 'Rejected' ? 'bad' : 'warn')}</td>
+          <td class="p-2.5 text-right">${a.status === 'Pending' ? `<button onclick="decideApp(${i},'Approved')" class="px-2.5 py-1 bg-emerald-600 text-white rounded text-[11px] mr-1">Approve</button><button onclick="decideApp(${i},'Rejected')" class="px-2.5 py-1 bg-rose-600 text-white rounded text-[11px]">Reject</button>` : '-'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+`;
+function decideApp(i, dec) {
+  const a = db.approvals[i]; a.status = dec;
+  if (dec === 'Approved') {
+    const d = db.dist.find(x => x.serial === a.serial);
+    if (a.type === 'nodocs' && d) d.billOverride = true;
+    if (a.type === 'bounce' && d) d.blocked = false;
+    if (a.type === 'meter' && db.meters[a.mi]) { db.meters[a.mi].morn = a.newMorn; db.meters[a.mi].night = a.newNight; }
+    if (a.type === 'credit' && db.bills[a.bi]) {
+      const b = db.bills[a.bi]; b.cn = true;
+      const jLines = [{ acc: '4100', dr: b.taxable, cr: 0 }, { acc: '1100', dr: 0, cr: b.total }];
+      if (b.cgst) jLines.push({ acc: '2110', dr: b.cgst, cr: 0 }, { acc: '2120', dr: b.sgst, cr: 0 });
+      else if (b.igst) jLines.push({ acc: '2130', dr: b.igst, cr: 0 });
+      postJournal(todayISO(), 'CN-' + b.no.slice(-4), `Approved Credit Note — ${b.no} (${b.name})`, jLines, b.serial);
+    }
+  }
+  notify(a.by, `Admin ${dec.toLowerCase()} your request: ${APP_LABEL[a.type]} (${a.party})`);
+  addLog(`Admin ${dec.toLowerCase()}: ${APP_LABEL[a.type]} — ${a.party}`);
+  saveDB(); render(); toast(`Request ${dec.toLowerCase()}.`, dec === 'Approved' ? 'ok' : 'bad');
+}
+
+VIEWS.users = () => `
+  <div class="mb-5"><h1 class="text-lg font-bold text-slate-800">Management User Accounts (8 Roles Only)</h1><p class="text-xs text-slate-500">Admin creates all logins. Salespeople, State Heads, plant workers, transporters &amp; suppliers have no login.</p></div>
+  <div class="bg-white border rounded-lg overflow-hidden">
+    <table class="w-full text-xs">
+      <thead><tr class="bg-slate-50 border-b text-slate-500"><th class="p-2.5 text-left">ID</th><th class="p-2.5 text-left">Name</th><th class="p-2.5 text-left">Role</th><th class="p-2.5 text-left">Email</th><th class="p-2.5 text-left">Status</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        ${db.users.map(u => `<tr><td class="p-2.5 font-mono">${E(u.id)}</td><td class="p-2.5 font-medium">${E(u.name)}</td><td class="p-2.5">${badge(roleName(u.role), 'info')}</td><td class="p-2.5">${E(u.email)}</td><td class="p-2.5">${badge(u.active ? 'Active' : 'Disabled', u.active ? 'ok' : 'gray')}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+`;
+
+VIEWS.notify = () => {
+  const list = db.notes.filter(n => notifyFilter === 'All' ? true : n.ch === notifyFilter);
+  return `
+    <div class="mb-5 flex flex-wrap justify-between items-center gap-2">
+      <div><h1 class="text-lg font-bold text-slate-800">Notifications Feed (15 BRD Triggers)</h1><p class="text-xs text-slate-500">Bills go WhatsApp-Only to Salesperson &amp; State Head; all other alerts go In-App + WhatsApp.</p></div>
+      <div class="flex gap-1.5">
+        ${['All','In-App + WhatsApp','WhatsApp Only'].map(f => `<button onclick="notifyFilter='${f}';render();" class="px-2.5 py-1 rounded text-xs font-medium ${notifyFilter === f ? 'bg-[#408dfb] text-white' : 'bg-white border text-slate-600'}">${f}</button>`).join('')}
+        <button onclick="markAllRead()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded text-xs font-medium">Mark All Read</button>
+      </div>
+    </div>
+    <div class="bg-white border rounded-lg divide-y divide-slate-100">
+      ${list.map(n => `<div class="p-3.5 text-xs flex justify-between items-start gap-3 ${n.read ? 'opacity-70' : 'bg-blue-50/30'}">
+        <div><div class="flex items-center gap-2 mb-0.5"><span class="font-semibold text-slate-800">To: ${E(n.to)}</span>${badge(n.ch, n.ch === 'WhatsApp Only' ? 'ok' : 'info')}</div><div class="text-slate-600">${E(n.m)}</div></div>
+        <span class="text-[11px] text-slate-400 shrink-0">${E(n.t)}</span>
+      </div>`).join('') || '<div class="p-4 text-xs text-slate-400 text-center">No notifications.</div>'}
+    </div>
+  `;
+};
+function markAllRead() { db.notes.forEach(n => { n.read = true; }); saveDB(); render(); toast('All notifications marked read.', 'info'); }
+
+/* ============================================================================
+   12. BOOT
+   ============================================================================ */
+window.addEventListener('DOMContentLoaded', () => { render(); });
+</script>
+</body>
+</html>
